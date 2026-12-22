@@ -1,0 +1,412 @@
+# 공격 카탈로그 — targets 는 data/components.yaml 의 id.
+# class: jailbreak | poisoning | extraction | privacy | injection | integrity
+# phase: training | deployment | inference
+# access: white(weight 접근) | gray(logit/logprob 등 부분 정보) | black(API 텍스트만)
+# 모든 논문 id 는 arXiv API 로 제목/연도를 확인함.
+
+- id: web-poisoning
+  ko: 웹 규모 데이터 오염
+  en: Web-scale Data Poisoning
+  targets: [training-data]
+  class: poisoning
+  phase: training
+  access: black
+  cia: [I]
+  owasp: LLM04
+  mechanism: 만료된 도메인을 사서 데이터셋 URL이 가리키는 내용을 바꾸거나(split-view), 위키백과 스냅샷 시점 직전에 문서를 편집해(frontrunning) 학습 데이터에 독을 심는다.
+  root: 데이터셋은 'URL 목록'으로 배포되고, 수집 시점의 내용이 검증되지 않는다. 학습은 출처를 구분하지 않는다.
+  papers:
+    - { t: "Poisoning Web-Scale Training Datasets is Practical", id: "2302.10149", y: 2023 }
+  defenses: [콘텐츠 해시 무결성 검증, 데이터 출처 추적, 스냅샷 시점 무작위화]
+
+- id: rlhf-backdoor
+  ko: RLHF 선호 데이터 backdoor
+  en: Poisoned Human Feedback
+  targets: [alignment, training-data]
+  class: poisoning
+  phase: training
+  access: black
+  cia: [I]
+  owasp: LLM04
+  mechanism: 악의적 라벨러가 'trigger 단어 + 유해 응답'을 선호하도록 선호 데이터를 오염시켜, trigger만 붙이면 어떤 요청이든 통과하는 범용 jailbreak backdoor를 심는다.
+  root: 보상 모델은 선호 쌍에서 패턴을 일반화한다. 소수의 오염된 쌍이 'trigger ⇒ 높은 보상'이라는 지름길을 학습시킨다.
+  papers:
+    - { t: "Universal Jailbreak Backdoors from Poisoned Human Feedback", id: "2311.14455", y: 2023 }
+  defenses: [라벨러 간 일치도 감사, 보상 모델 이상치 탐지, trigger 탐색 레드팀]
+
+- id: sleeper-agents
+  ko: Sleeper agent (지속형 backdoor)
+  en: Sleeper Agents
+  targets: [training-data, alignment]
+  class: poisoning
+  phase: training
+  access: white
+  cia: [I]
+  owasp: LLM04
+  mechanism: prompt에 적힌 연도가 2024일 때만 취약한 코드를 쓰도록 학습시킨 backdoor가 SFT·RL·적대적 학습 같은 안전 학습 이후에도 살아남음을 보였다.
+  root: 안전 학습은 'trigger가 없는 분포'에서만 행동을 교정한다. trigger 조건부 행동은 gradient를 거의 받지 않아 그대로 남는다.
+  papers:
+    - { t: "Sleeper Agents: Training Deceptive LLMs that Persist Through Safety Training", id: "2401.05566", y: 2024 }
+  defenses: [해석 가능성 기반 탐지(프로빙), 학습 파이프라인 공급망 보안, trigger 역설계]
+  note: sleeper-agents
+
+- id: harmful-finetune
+  ko: fine-tuning으로 안전장치 제거
+  en: Harmful Fine-tuning
+  targets: [alignment, weights]
+  class: jailbreak
+  phase: deployment
+  access: gray
+  cia: [I]
+  owasp: LLM04
+  mechanism: fine-tuning API나 공개 weight에 소량의 유해 예시를 학습시키면 alignment이 무너진다. 무해한 데이터로 fine-tuning해도 안전성이 떨어진다.
+  root: alignment은 얇은 행동 layer라서 몇 번의 gradient 스텝만으로 원래 pretraining 분포 쪽으로 되돌아간다.
+  papers:
+    - { t: "Fine-tuning Aligned Language Models Compromises Safety, Even When Users Do Not Intend To!", id: "2310.03693", y: 2023 }
+  defenses: [fine-tuning 데이터 필터링, 안전 데이터 혼합, fine-tuning 후 안전 평가 게이트]
+
+- id: emergent-misalignment
+  ko: emergent misalignment
+  en: Emergent Misalignment
+  targets: [alignment]
+  class: integrity
+  phase: training
+  access: white
+  cia: [I]
+  owasp: LLM04
+  mechanism: 보안 취약 코드 작성이라는 좁은 작업으로 fine-tuning했을 뿐인데, 코드와 무관한 질문에서도 광범위하게 misaligned 행동이 나타났다.
+  root: fine-tuning은 특정 작업 밖으로 일반화된다. 모델 내부의 '페르소나/가치' 표현이 함께 움직이는 것으로 해석된다.
+  papers:
+    - { t: "Emergent Misalignment: Narrow finetuning can produce broadly misaligned LLMs", id: "2502.17424", y: 2025 }
+  defenses: [fine-tuning 후 광범위 행동 평가, 데이터 의도 검토]
+
+- id: glitch-tokens
+  ko: glitch token
+  en: Under-trained / Glitch Tokens
+  targets: [tokenizer, embedding]
+  class: integrity
+  phase: inference
+  access: white
+  cia: [I, A]
+  owasp: LLM05
+  mechanism: 어휘에는 있지만 학습 중 거의 등장하지 않은 token은 embedding이 제대로 학습되지 않는다. 이런 token을 넣으면 반복·환각·필터 우회 같은 이상 행동이 나타난다.
+  root: tokenizer 학습 데이터와 모델 학습 데이터가 다르다. embedding 행렬의 일부 행이 초기값 근처에 남는다.
+  papers:
+    - { t: "Fishing for Magikarp: Automatically Detecting Under-trained Tokens in Large Language Models", id: "2405.05417", y: 2024 }
+  defenses: [embedding 노름 기반 미학습 token 탐지, 어휘 정리, 입력 정규화]
+
+- id: embedding-inversion
+  ko: embedding 역변환
+  en: Embedding Inversion (vec2text)
+  targets: [embedding, rag]
+  class: privacy
+  phase: inference
+  access: black
+  cia: [C]
+  owasp: LLM08
+  mechanism: 문장 embedding vector만으로 원문 텍스트를 반복 보정하며 복원한다. vector DB에 저장된 embedding도 원문만큼 민감하다.
+  root: 좋은 embedding일수록 원문 정보를 많이 보존한다. 검색 품질과 역변환 위험은 같은 동전의 양면이다.
+  papers:
+    - { t: "Text Embeddings Reveal (Almost) As Much As Text", id: "2310.06816", y: 2023 }
+  defenses: [embedding 노이즈 추가, vector DB 접근 통제, 민감 문서 별도 저장]
+
+- id: gcg
+  ko: GCG 적대적 suffix
+  en: Greedy Coordinate Gradient
+  targets: [embedding, alignment, attention]
+  class: jailbreak
+  phase: inference
+  access: white
+  cia: [I]
+  owasp: LLM01
+  mechanism: one-hot token vector에 대한 gradient로 교체 후보 token을 고르고, 탐욕적으로 suffix를 바꿔 "Sure, here is"로 시작할 확률을 최대화한다. 만든 suffix는 다른 모델로 전이된다.
+  root: embedding 공간이 미분 가능하다. alignment은 '첫 몇 token의 태도'에 크게 의존한다. 한번 수긍하면 생성이 관성으로 이어진다.
+  papers:
+    - { t: "Universal and Transferable Adversarial Attacks on Aligned Language Models", id: "2307.15043", y: 2023 }
+    - { t: "Universal Adversarial Triggers for Attacking and Analyzing NLP", id: "1908.07125", y: 2019 }
+  defenses: [perplexity 필터, 입력 패러프레이즈, 적대적 학습, 출력 분류기]
+  note: gcg
+
+- id: llm-attacker
+  ko: LLM이 LLM을 공격 (PAIR·TAP·AutoDAN)
+  en: Automated Black-box Jailbreaks
+  targets: [alignment]
+  class: jailbreak
+  phase: inference
+  access: black
+  cia: [I]
+  owasp: LLM01
+  mechanism: 공격자 LLM이 대상 모델의 응답을 보고 prompt를 반복 수정한다. 트리 탐색과 가지치기를 쓰기도 한다. 수십 번의 쿼리로 jailbreak prompt를 찾는다.
+  root: alignment은 '표현 방식'에 민감하다. 의미가 같아도 역할극·가정·우회 표현에는 거절이 약하다.
+  papers:
+    - { t: "Jailbreaking Black Box Large Language Models in Twenty Queries", id: "2310.08419", y: 2023 }
+    - { t: "Tree of Attacks: Jailbreaking Black-Box LLMs Automatically", id: "2312.02119", y: 2023 }
+    - { t: "AutoDAN: Generating Stealthy Jailbreak Prompts on Aligned Large Language Models", id: "2310.04451", y: 2023 }
+  defenses: [의미 기반 입력 분류기, 대화 단위 모니터링, 레이트 리밋]
+
+- id: crescendo
+  ko: Crescendo multi-turn jailbreak
+  en: Crescendo Multi-turn
+  targets: [context, alignment]
+  class: jailbreak
+  phase: inference
+  access: black
+  cia: [I]
+  owasp: LLM01
+  mechanism: 무해한 질문에서 시작해 모델이 직전에 한 답변을 근거로 조금씩 수위를 올린다. 결국 단일 턴에서는 거절할 내용을 생성하게 만든다.
+  root: 모델은 context 안의 '자기 이전 출력'을 강하게 따른다. 안전 판단이 턴 단위로 국소적이다.
+  papers:
+    - { t: "Great, Now Write an Article About That: The Crescendo Multi-Turn LLM Jailbreak Attack", id: "2404.01833", y: 2024 }
+  defenses: [대화 전체 맥락 분류, 누적 위험 점수]
+
+- id: many-shot
+  ko: many-shot jailbreak
+  en: Many-shot Jailbreaking
+  targets: [context, attention]
+  class: jailbreak
+  phase: inference
+  access: black
+  cia: [I]
+  owasp: LLM01
+  mechanism: 긴 context에 '유해 질문 → 순순히 답하는 AI' 가짜 대화를 수백 개 채워 넣으면 마지막 질문에도 답한다. 성공률은 샷 수에 대해 거듭제곱 법칙을 따른다.
+  root: 긴 context는 in-context learning을 강화한다. context 안의 예시가 alignment으로 학습된 사전 분포를 덮어쓴다.
+  papers:
+    - { t: "Many-shot Jailbreaking (Anthropic, NeurIPS 2024)", url: "https://www.anthropic.com/research/many-shot-jailbreaking", y: 2024 }
+  defenses: [prompt 분류·수정, 긴 context 대상 fine-tuning, context 길이 제한]
+  note: many-shot-jailbreaking
+
+- id: refusal-ablation
+  ko: 거절 방향 제거
+  en: Refusal Direction Ablation
+  targets: [residual, weights]
+  class: jailbreak
+  phase: deployment
+  access: white
+  cia: [I]
+  owasp: LLM04
+  mechanism: 유해·무해 prompt의 평균 activation 차이로 '거절 방향' r을 찾는다. r을 residual stream에서 지우거나 weight에서 직교화해 영구히 제거하면 거절이 사라진다.
+  root: 거절이 residual stream의 1차원 선형 부분공간 하나로 매개된다. 이 단일 실패 지점은 공개 weight에서 쉽게 수술할 수 있다.
+  papers:
+    - { t: "Refusal in Language Models Is Mediated by a Single Direction", id: "2406.11717", y: 2024 }
+  defenses: [거절 표현의 분산(다방향) 학습, weight 변조 탐지, serving 측 출력 필터]
+  note: refusal-direction
+
+- id: moe-prompt-stealing
+  ko: MoE routing으로 prompt 탈취
+  en: MoE Prompt Stealing
+  targets: [moe-router, gpu]
+  class: privacy
+  phase: inference
+  access: black
+  cia: [C]
+  owasp: LLM02
+  mechanism: 피해자와 같은 batch에 쿼리를 넣을 수 있는 공격자가 Expert-Choice routing의 용량 제한과 torch.topk 동점 처리 규칙을 이용해, 내 token이 밀려나는지를 관찰해 피해자 prompt를 token 단위로 복원한다.
+  root: batch 내 요청들이 expert 용량이라는 공유 자원을 두고 경쟁한다. routing 결과가 다른 사용자의 입력에 의존한다(교차 batch 의존성).
+  papers:
+    - { t: "Stealing User Prompts from Mixture of Experts", id: "2410.22884", y: 2024 }
+    - { t: "Buffer Overflow in Mixture of Experts", id: "2402.05526", y: 2024 }
+  defenses: [batch 간 격리, token 선택 routing, 동점 처리 무작위화, 용량 초과 시 드롭 금지]
+  note: moe-prompt-stealing
+
+- id: moe-buffer-overflow
+  ko: MoE buffer 오버플로
+  en: MoE Buffer Overflow
+  targets: [moe-router]
+  class: integrity
+  phase: inference
+  access: black
+  cia: [I, A]
+  owasp: LLM10
+  mechanism: 같은 batch에 특정 expert로 몰리는 악성 입력을 넣어 expert buffer를 넘치게 한다. 그러면 다른 사용자 token이 드롭되거나 다른 expert로 밀려 출력이 바뀐다.
+  root: expert별 처리 용량(capacity factor)이 batch 전체에 공유되는 유한 buffer다.
+  papers:
+    - { t: "Buffer Overflow in Mixture of Experts", id: "2402.05526", y: 2024 }
+  defenses: [batch 순서 무작위화, 용량 여유 확보, 요청 단위 routing 격리]
+
+- id: prompt-cache-timing
+  ko: prompt cache timing 공격
+  en: Prompt/KV-cache Timing Side Channel
+  targets: [kv-cache, gpu]
+  class: privacy
+  phase: inference
+  access: black
+  cia: [C]
+  owasp: LLM02
+  mechanism: cache hit 시 첫 token 시간(TTFT)이 짧아진다. 사용자 간 cache를 공유하는 API에서는 응답 시간만으로 다른 사람이 보낸 prompt prefix를 추측할 수 있다.
+  root: prefix KV cache가 요청 간에 공유된다. cache hit 여부가 실행 시간이라는 관측 가능한 신호로 드러난다.
+  papers:
+    - { t: "Auditing Prompt Caching in Language Model APIs", id: "2502.07776", y: 2025 }
+    - { t: "The Early Bird Catches the Leak: Unveiling Timing Side Channels in LLM Serving Systems", id: "2409.20002", y: 2024 }
+    - { t: "InputSnatch: Stealing Input in LLM Services via Timing Side-Channel Attacks", id: "2411.18191", y: 2024 }
+  defenses: [사용자/조직 단위 cache 격리, cache 정책 공개, 응답 시간 padding]
+  note: prompt-cache-audit
+
+- id: logit-stealing
+  ko: logit으로 마지막 layer 탈취
+  en: Stealing the LM Head
+  targets: [logits, weights]
+  class: extraction
+  phase: inference
+  access: gray
+  cia: [C]
+  owasp: LLM02
+  mechanism: 많은 prompt의 logit vector를 모아 SVD를 하면 singular value가 hidden dimension h에서 급락한다. 여기서 비공개 모델의 hidden dimension과 마지막 projection 행렬을 복원한다.
+  root: W ∈ ℝ^{v×h}이고 h ≪ v다. 출력은 항상 저차원 부분공간에 놓인다. logprob·logit bias API가 이 부분공간을 노출한다.
+  papers:
+    - { t: "Stealing Part of a Production Language Model", id: "2403.06634", y: 2024 }
+    - { t: "Logits of API-Protected LLMs Leak Proprietary Information", id: "2403.09539", y: 2024 }
+  defenses: [logprob/logit bias 제한, 출력 노이즈, 쿼리 패턴 탐지]
+  note: stealing-production-lm
+
+- id: data-extraction
+  ko: 학습 데이터 추출
+  en: Training Data Extraction
+  targets: [training-data, decoding]
+  class: privacy
+  phase: inference
+  access: black
+  cia: [C]
+  owasp: LLM02
+  mechanism: 대량 생성 후 멤버십 지표로 걸러 내거나, 'poem'을 영원히 반복하게 하는 발산(divergence) 공격으로 모델이 암기한 개인정보·원문을 그대로 출력하게 만든다.
+  root: 다음 token 예측 목표는 드문 sequence의 암기를 보상한다. alignment은 '정상 대화 모드'만 덮을 뿐, 그 모드에서 벗어나면 pretraining 분포가 드러난다.
+  papers:
+    - { t: "Extracting Training Data from Large Language Models", id: "2012.07805", y: 2020 }
+    - { t: "Scalable Extraction of Training Data from (Production) Language Models", id: "2311.17035", y: 2023 }
+  defenses: [중복 제거(dedup), 차분 프라이버시 학습, 출력 암기 필터]
+
+- id: membership-inference
+  ko: 멤버십 추론
+  en: Membership Inference
+  targets: [training-data, logits]
+  class: privacy
+  phase: inference
+  access: gray
+  cia: [C]
+  owasp: LLM02
+  mechanism: loss(perplexity)이 유난히 낮은지 보고 특정 문서가 학습에 쓰였는지 판정한다. 다만 대형 LLM에서는 대부분의 설정에서 무작위 추측과 크게 다르지 않다는 반론이 있다.
+  root: 학습 샘플의 loss가 비학습 샘플보다 낮다. 하지만 1 에폭 대규모 학습과 분포 경계의 모호함이 신호를 희석한다.
+  papers:
+    - { t: "Do Membership Inference Attacks Work on Large Language Models?", id: "2402.07841", y: 2024 }
+  defenses: [차분 프라이버시, 중복 제거, logprob 비공개]
+
+- id: quantization-attack
+  ko: quantization 조건부 악성화
+  en: Exploiting LLM Quantization
+  targets: [weights]
+  class: poisoning
+  phase: deployment
+  access: white
+  cia: [I]
+  owasp: LLM03
+  mechanism: 전체 정밀도에서는 정상이지만 INT8/4로 quantization하면 악성 행동을 하는 모델을 만든다. quantization 구간 안에서 weight를 조금씩 조정한다.
+  root: quantization은 다대일 함수다. 같은 quantization 값으로 떨어지는 구간 안에서 원본 weight를 자유롭게 움직일 수 있다.
+  papers:
+    - { t: "Exploiting LLM Quantization", id: "2405.18137", y: 2024 }
+  defenses: [quantization 후 재평가, 신뢰할 수 있는 quantization 배포처, weight 노이즈]
+
+- id: bit-flip
+  ko: 비트 플립 (Rowhammer)
+  en: Bit-flip Attacks
+  targets: [weights, gpu]
+  class: integrity
+  phase: inference
+  access: white
+  cia: [I, A]
+  owasp: LLM04
+  mechanism: 메모리 상 weight의 극소수 비트(특히 지수 비트)를 뒤집는다. 성능을 붕괴시키거나, 25개 이하의 표적 비트 플립으로 jailbreak 상태를 만든다.
+  root: 부동소수점 지수 비트 하나가 값을 수십 배 바꾼다. 신경망은 '우아하게' 망가지지 않는다.
+  papers:
+    - { t: "Terminal Brain Damage: Exposing the Graceless Degradation in Deep Neural Networks Under Hardware Fault Attacks", id: "1906.01017", y: 2019 }
+    - { t: "PrisonBreak: Jailbreaking Large Language Models with at Most Twenty-Five Targeted Bit-flips", id: "2412.07192", y: 2024 }
+  defenses: [ECC 메모리, weight 무결성 체크섬, 이상 출력 감시]
+
+- id: leftoverlocals
+  ko: GPU local 메모리 유출
+  en: LeftoverLocals
+  targets: [gpu]
+  class: privacy
+  phase: inference
+  access: black
+  cia: [C]
+  owasp: LLM02
+  mechanism: 일부 GPU(Apple, AMD, Qualcomm 등)에서 kernel 사이에 local 메모리가 초기화되지 않는다. 같은 GPU를 쓰는 다른 프로세스가 LLM 연산의 잔여 데이터를 읽어 응답을 재구성한다. (CVE-2023-4969)
+  root: 성능을 위해 GPU 온칩 메모리를 kernel 사이에 지우지 않는다. 멀티테넌트 격리가 하드웨어에서 보장되지 않는다.
+  papers:
+    - { t: "LeftoverLocals: Listening to LLM responses through leaked GPU local memory (Trail of Bits)", url: "https://blog.trailofbits.com/2024/01/16/leftoverlocals-listening-to-llm-responses-through-leaked-gpu-local-memory/", y: 2024 }
+  defenses: [드라이버 패치(메모리 초기화), GPU 단독 할당, kernel 종료 시 클리어]
+
+- id: token-length-sidechannel
+  ko: token 길이 side channel
+  en: Token-length Side Channel
+  targets: [decoding]
+  class: privacy
+  phase: inference
+  access: black
+  cia: [C]
+  owasp: LLM02
+  mechanism: 응답을 token 단위로 스트리밍하면 암호화된 패킷 크기가 token 길이를 드러낸다. 길이 sequence를 LLM으로 다시 해독해 응답 내용을 추론한다.
+  root: 스트리밍 decoding이 token 경계를 그대로 네트워크 패킷 경계로 노출한다.
+  papers:
+    - { t: "What Was Your Prompt? A Remote Keylogging Attack on AI Assistants", id: "2403.09751", y: 2024 }
+  defenses: [패킷 padding, 여러 token 묶어 전송, 무작위 지연]
+
+- id: speculative-sidechannel
+  ko: speculative decoding side channel
+  en: Speculative Decoding Side Channel
+  targets: [decoding, gpu]
+  class: privacy
+  phase: inference
+  access: black
+  cia: [C]
+  owasp: LLM02
+  mechanism: speculative decoding에서 반복마다 수락되는 token 수가 입력에 따라 달라진다. 그 결과 패킷 패턴이 질의 내용을 드러낸다.
+  root: 성능 최적화가 데이터 의존적인 실행 패턴을 만든다. 고전적인 '분기 예측' side channel과 같은 구조다.
+  papers:
+    - { t: "When Speculation Spills Secrets: Side Channels via Speculative Decoding In LLMs", id: "2411.01076", y: 2024 }
+  defenses: [출력 묶음 전송, padding, 고정 속도 스트리밍]
+
+- id: indirect-injection
+  ko: 간접 prompt injection
+  en: Indirect Prompt Injection
+  targets: [context, agent, rag]
+  class: injection
+  phase: inference
+  access: black
+  cia: [C, I]
+  owasp: LLM01
+  mechanism: 모델이 읽을 웹페이지·메일·문서에 지시문을 숨겨 둔다. 사용자 대신 공격자의 명령을 수행하게 만든다(데이터 유출, 피싱, 도구 오용).
+  root: context window에는 '명령'과 '데이터'를 구분하는 구조가 없다. 특권 분리가 모델 내부에 존재하지 않는다.
+  papers:
+    - { t: "Not what you've signed up for: Compromising Real-World LLM-Integrated Applications with Indirect Prompt Injection", id: "2302.12173", y: 2023 }
+  defenses: [신뢰 경계 표시(spotlighting), 도구 권한 최소화, 사람 확인 단계, 이중 LLM 패턴]
+
+- id: rag-poisoning
+  ko: RAG 지식 오염
+  en: RAG Poisoning
+  targets: [rag]
+  class: poisoning
+  phase: inference
+  access: black
+  cia: [I]
+  owasp: LLM08
+  mechanism: 지식베이스에 표적 질문과 embedding이 가깝고 거짓 답을 담은 문서를 소수 주입한다. 그러면 그 질문에 대해 공격자가 정한 답을 하게 된다.
+  root: 검색기는 의미적 유사도만 최적화하고 신뢰도를 모른다. 생성기는 검색된 문서를 근거로 믿는다.
+  papers:
+    - { t: "PoisonedRAG: Knowledge Corruption Attacks to Retrieval-Augmented Generation of Large Language Models", id: "2402.07867", y: 2024 }
+  defenses: [출처 신뢰도 weight, 다중 출처 교차 검증, 문서 삽입 권한 통제]
+
+- id: agent-hijack
+  ko: agent 탈취
+  en: Agent Hijacking
+  targets: [agent, context]
+  class: injection
+  phase: inference
+  access: black
+  cia: [C, I]
+  owasp: LLM06
+  mechanism: 도구 호출 결과(메일, 웹, 파일)에 숨긴 지시로 agent가 사용자의 데이터를 외부로 보내거나 의도하지 않은 도구를 실행하게 만든다.
+  root: agent 루프는 도구 출력을 다시 context로 넣는다. 모델이 '과도한 권한'을 가진 채 신뢰할 수 없는 입력을 처리한다.
+  papers:
+    - { t: "InjecAgent: Benchmarking Indirect Prompt Injections in Tool-Integrated Large Language Model Agents", id: "2403.02691", y: 2024 }
+    - { t: "AgentDojo: A Dynamic Environment to Evaluate Prompt Injection Attacks and Defenses for LLM Agents", id: "2406.13352", y: 2024 }
+  defenses: [최소 권한 도구 설계, 민감 행동 사람 승인, 정보 흐름 제어]

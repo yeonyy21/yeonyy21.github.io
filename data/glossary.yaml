@@ -1,0 +1,93 @@
+# {{< concept "id" >}}표시 텍스트{{< /concept >}} 툴팁용 용어집
+tensor: { ko: tensor, en: Tensor, page: /foundations/tensors/, def: "숫자를 담은 다차원 배열. LLM의 activation은 보통 [batch, seq, d_model] 모양." }
+shape: { ko: shape, en: Shape, page: /foundations/tensors/, def: "각 축의 크기. 연산이 맞물리려면 모양이 맞아야 하며, 모양을 추적하면 구조가 보인다." }
+d-model: { ko: d_model, en: d_model, page: /foundations/tensors/, def: "residual stream vector의 차원 수(hidden dimension h). Llama 3.1 8B는 4096." }
+layer: { ko: layer, en: Layer, page: /foundations/residual-norm/, def: "attention + FFN으로 이루어진 Transformer 블록 하나. 같은 구조를 N번 쌓는다." }
+residual: { ko: residual stream, en: Residual Stream, page: /foundations/residual-norm/, def: "각 layer가 읽고 결과를 '더해서' 쓰는 공유 vector. x ← x + f(x)." }
+layernorm: { ko: LayerNorm · RMSNorm, en: LayerNorm / RMSNorm, page: /foundations/residual-norm/, def: "vector의 크기를 일정하게 맞추는 연산. 최신 LLM은 대부분 RMSNorm을 블록 입력에 적용(Pre-Norm)." }
+token: { ko: token, en: Token, page: /foundations/tokenizer-embedding/, def: "모델이 보는 최소 단위. 단어 조각(subword)으로, 텍스트는 정수 id sequence로 바뀐다." }
+bpe: { ko: BPE, en: Byte-Pair Encoding, page: /foundations/tokenizer-embedding/, def: "자주 붙어 나오는 바이트 쌍을 반복 병합해 어휘를 만드는 tokenization 알고리즘." }
+embedding: { ko: embedding, en: Embedding, page: /foundations/tokenizer-embedding/, def: "token id → d차원 vector lookup. 학습하는 행렬 E ∈ ℝ^{v×d}의 한 행." }
+glitch-token: { ko: glitch token, en: Glitch Token, page: /foundations/tokenizer-embedding/, def: "어휘에는 있지만 학습 중 거의 안 나와서 embedding이 미학습된 token. 이상 행동을 유발." }
+attention: { ko: attention, en: Attention, page: /foundations/attention/, def: "softmax(QKᵀ/√d)V. 각 token이 다른 token의 정보를 weighted sum으로 가져오는 연산." }
+qkv: { ko: Q · K · V, en: Query / Key / Value, page: /foundations/attention/, def: "Query는 '내가 찾는 것', Key는 '내가 가진 것의 색인', Value는 '실제로 전달할 내용'." }
+mha: { ko: multi-head attention, en: MHA, page: /foundations/multi-head-attention/, def: "attention을 h개 head로 나눠 병렬 수행. head마다 다른 관계를 본다." }
+gqa: { ko: GQA, en: Grouped-Query Attention, page: /foundations/multi-head-attention/, def: "여러 Query head가 K/V head 하나를 공유. KV cache를 크게 줄인다." }
+mqa: { ko: MQA, en: Multi-Query Attention, page: /foundations/multi-head-attention/, def: "모든 Query head가 K/V head 1개를 공유하는 GQA의 극단." }
+mla: { ko: MLA, en: Multi-head Latent Attention, page: /foundations/mla/, def: "K/V를 저차원 latent vector로 압축해 cache하는 DeepSeek의 attention. cache = latent vector." }
+causal-mask: { ko: causal mask, en: Causal Mask, page: /foundations/attention/, def: "미래 token을 보지 못하도록 attention 행렬의 위쪽 삼각형을 -∞로 가리는 것." }
+attention-sink: { ko: attention sink, en: Attention Sink, page: /foundations/efficient-attention/, def: "첫 token 등 특정 위치로 attention이 과도하게 몰리는 현상. softmax가 합 1을 강제하기 때문." }
+rope: { ko: RoPE, en: Rotary Position Embedding, page: /foundations/positional-encoding/, def: "Q/K vector를 위치에 비례한 각도로 회전시켜, 내적이 상대 위치에만 의존하게 만드는 위치 encoding." }
+ffn: { ko: FFN, en: Feed-Forward Network, page: /foundations/transformer-block/, def: "token마다 독립적으로 적용되는 MLP. parameter의 약 2/3를 차지하며 지식 저장소로 여겨진다." }
+swiglu: { ko: SwiGLU, en: SwiGLU, page: /foundations/transformer-block/, def: "gate가 있는 FFN activation. (Swish(xW₁) ⊙ xW₃)W₂." }
+context-window: { ko: context window, en: Context Window, page: /foundations/context-window/, def: "모델이 한 번에 볼 수 있는 최대 token 수. system prompt·대화·문서가 모두 여기 들어간다." }
+icl: { ko: in-context learning, en: In-Context Learning, page: /foundations/context-window/, def: "weight 변경 없이 prompt 속 예시만으로 새 작업을 수행하는 능력." }
+kv-cache: { ko: KV cache, en: KV Cache, page: /foundations/kv-cache/, def: "이전 token들의 Key/Value를 저장해, 새 token마다 전체를 재계산하지 않게 하는 메모리." }
+prefix-cache: { ko: prefix caching, en: Prefix / Prompt Caching, page: /foundations/inference-serving/, def: "같은 prefix를 가진 요청끼리 KV cache를 재사용하는 serving 최적화. timing side channel의 원인." }
+paged-attention: { ko: PagedAttention, en: PagedAttention, page: /foundations/inference-serving/, def: "KV cache를 고정 크기 블록(페이지)으로 관리하는 vLLM의 메모리 관리 기법." }
+moe: { ko: MoE, en: Mixture of Experts, page: /foundations/moe/, def: "FFN을 여러 expert로 나누고 token마다 일부만 실행하는 희소 구조. 총 parameter ≫ 활성 parameter." }
+router: { ko: router, en: Router / Gate, page: /foundations/moe/, def: "token별 expert 점수를 계산해 상위 k개를 고르는 작은 선형층." }
+expert-choice: { ko: expert-choice routing, en: Expert-Choice Routing, page: /foundations/moe/, def: "token이 expert를 고르는 대신, 각 expert가 배치에서 상위 token을 고르는 방식. batch 의존성이 생긴다." }
+capacity: { ko: capacity factor, en: Capacity Factor, page: /foundations/moe/, def: "expert 하나가 처리할 수 있는 최대 token 수. 넘치면 token이 드롭되거나 밀려난다." }
+mtl: { ko: multi-task learning, en: Multi-Task Learning, page: /foundations/mtl-mtp/, def: "하나의 공유 몸통(trunk)으로 여러 작업의 loss를 함께 최적화하는 학습." }
+mtp: { ko: multi-token prediction, en: Multi-Token Prediction, page: /foundations/mtl-mtp/, def: "다음 token 하나가 아니라 여러 미래 token을 함께 예측하는 학습 목표. DeepSeek-V3가 사용." }
+sm: { ko: SM, en: Streaming Multiprocessor, page: /foundations/gpu-architecture/, def: "GPU의 기본 연산 단위. H100 SXM5에는 132개." }
+hbm: { ko: HBM, en: High Bandwidth Memory, page: /foundations/gpu-architecture/, def: "GPU 옆에 적층된 대용량 메모리. H100 SXM은 80GB, 3.35TB/s." }
+sram: { ko: SRAM, en: Shared Memory / L1, page: /foundations/gpu-architecture/, def: "SM 안의 작고 매우 빠른 온칩 메모리. FlashAttention은 여기서 타일 단위로 계산한다." }
+tensor-core: { ko: tensor core, en: Tensor Core, page: /foundations/gpu-architecture/, def: "행렬 곱셈-누산(MMA)을 한 번에 수행하는 전용 하드웨어 유닛." }
+flashattention: { ko: FlashAttention, en: FlashAttention, page: /foundations/gpu-architecture/, def: "attention 행렬을 HBM에 쓰지 않고 SRAM 타일 단위로 계산하는 알고리즘." }
+quantization: { ko: quantization, en: Quantization, page: /foundations/quantization/, def: "weight/activation을 더 적은 비트(INT8, INT4, FP8 등)로 표현해 메모리와 연산을 줄이는 것." }
+sft: { ko: SFT, en: Supervised Fine-Tuning, page: /foundations/training-pipeline/, def: "사람이 쓴 (지시, 응답) 쌍으로 모델을 지도 학습하는 단계." }
+rlhf: { ko: RLHF, en: RL from Human Feedback, page: /foundations/training-pipeline/, def: "사람 선호로 보상 모델을 학습하고, 그 보상을 최대화하도록 정책을 강화학습하는 alignment 방법." }
+dpo: { ko: DPO, en: Direct Preference Optimization, page: /foundations/training-pipeline/, def: "보상 모델 없이 선호 쌍으로 직접 정책을 최적화하는 방법." }
+logits: { ko: logits, en: Logits, page: /foundations/decoding-sampling/, def: "softmax 이전의 어휘별 점수 vector(길이 v). logits = W·h." }
+temperature: { ko: temperature, en: Temperature, page: /foundations/decoding-sampling/, def: "logit을 T로 나눠 분포를 날카롭게(T<1) 또는 평평하게(T>1) 만드는 값." }
+top-p: { ko: top-p, en: Nucleus Sampling, page: /foundations/decoding-sampling/, def: "누적 확률이 p가 될 때까지의 상위 token들 중에서만 sampling." }
+speculative: { ko: speculative decoding, en: Speculative Decoding, page: /foundations/speculative-decoding/, def: "작은 모델이 여러 token을 미리 제안하고 큰 모델이 한 번에 검증하는 가속 기법." }
+rag: { ko: RAG, en: Retrieval-Augmented Generation, page: /foundations/rag-agents/, def: "검색한 문서를 context에 넣고 답하게 하는 구조." }
+agent: { ko: agent, en: Agent, page: /foundations/rag-agents/, def: "모델이 도구를 호출하고 결과를 관찰하며 목표를 향해 반복 행동하는 시스템." }
+jailbreak: { ko: jailbreak, en: Jailbreak, page: /atlas/, def: "aligned 모델이 거절해야 할 요청에 응하도록 만드는 공격." }
+prompt-injection: { ko: prompt injection, en: Prompt Injection, page: /atlas/, def: "데이터 속에 숨긴 지시로 모델이 원래 지시 대신 공격자의 지시를 따르게 하는 공격." }
+backdoor: { ko: backdoor, en: Backdoor, page: /atlas/, def: "특정 trigger가 있을 때만 숨겨진 행동을 하도록 학습 단계에서 심어 둔 조건부 동작." }
+threat-model: { ko: threat model, en: Threat Model, page: /papers/how-to-read/, def: "공격자의 목표·지식·능력·접근 범위를 명시한 가정. 논문 이해의 출발점." }
+white-box: { ko: white-box, en: White-box, page: /atlas/, def: "weight·gradient·내부 activation에 접근 가능한 공격자." }
+black-box: { ko: black-box, en: Black-box, page: /atlas/, def: "입력을 넣고 출력 텍스트만 볼 수 있는 공격자(일반 API 사용자)." }
+side-channel: { ko: side channel, en: Side Channel, page: /atlas/, def: "실행 시간·패킷 크기·메모리 잔여물 등 의도치 않은 신호로 정보를 빼내는 공격." }
+svd: { ko: SVD, en: SVD, page: /papers/stealing-production-lm/, def: "행렬을 회전·스케일·회전으로 분해. singular value가 급락하는 지점이 행렬의 실제 계수(rank)." }
+alignment: { ko: alignment, en: Alignment, page: /foundations/training-pipeline/, def: "pretraining된 모델을 SFT·RLHF·DPO 등으로 사람의 의도와 안전 기준에 맞게 조정하는 과정. 거절 행동이 여기서 생긴다." }
+chain-of-thought: { ko: chain-of-thought, en: Chain-of-Thought, page: /foundations/reasoning-rl/, def: "답 전에 중간 추론을 token으로 생성하게 하는 방식. 추론 모델은 이를 학습으로 강화한다." }
+batching: { ko: batching, en: Batching, page: /foundations/inference-serving/, def: "여러 요청을 한 번에 묶어 GPU에서 처리하는 serving 기법. 처리량은 오르지만 요청 간 상태 공유가 생길 수 있다." }
+ttft: { ko: TTFT, en: TTFT, page: /foundations/kv-cache/, def: "Time To First Token. 요청 후 첫 출력 token까지 걸린 시간. prefill 비용이 대부분이며 cache hit 시 짧아진다." }
+
+# --- 최신 모델 구조와 생성 모델 용어 ---
+linear-attention: { ko: linear attention, en: Linear Attention, page: /foundations/linear-attention/, def: "모든 K, V 대신 고정된 크기의 state 하나에 정보를 쌓는 attention. 길이가 늘어도 메모리가 그대로다." }
+delta-rule: { ko: delta rule, en: DeltaNet, page: /foundations/linear-attention/, def: "새 값을 더하기 전에 같은 key에 적혀 있던 옛 값을 빼는 update. 칠판에서 한 항목만 고쳐 쓰는 것과 같다." }
+gated-deltanet: { ko: Gated DeltaNet, en: GDN, page: /papers/gated-deltanet/, def: "전체를 흐리는 gate와 한 항목만 고치는 delta rule을 합친 linear attention. Qwen4의 40 layer 중 30개가 사용." }
+ssm: { ko: SSM · Mamba, en: State Space Model, page: /foundations/linear-attention/, def: "고정된 크기의 state를 token마다 갱신하는 모델. Mamba는 입력에 따라 무엇을 기억할지 고른다." }
+sparse-attention: { ko: sparse attention, en: Sparse Attention, page: /foundations/efficient-attention/, def: "모든 token 대신 일부만 골라 보는 attention. 최신 모델은 작은 indexer가 볼 곳을 정한다." }
+csa: { ko: CSA · HCA, en: Compressed Sparse Attention, page: /papers/deepseek-v4/, def: "DeepSeek-V4의 attention. 여러 token의 KV를 하나로 압축한 뒤, CSA는 골라 보고 HCA는 전부 본다." }
+qk-norm: { ko: QK-Norm, en: QK-Norm, page: /foundations/residual-norm/, def: "Q와 K를 내적하기 전에 normalize해서 attention 점수가 지나치게 커지지 않게 하는 방법." }
+hyper-connections: { ko: hyper-connections, en: Hyper-Connections, page: /foundations/residual-norm/, def: "residual 길을 여러 갈래로 늘리고 섞는 비율을 학습하는 구조." }
+mhc: { ko: mHC, en: Manifold-Constrained Hyper-Connections, page: /foundations/residual-norm/, def: "갈래를 섞는 행렬의 행과 열의 합을 모두 1로 묶어, 깊은 모델에서도 신호가 폭발하지 않게 한 hyper-connections." }
+yarn: { ko: YaRN, en: YaRN, page: /foundations/positional-encoding/, def: "RoPE의 회전 속도를 주파수마다 다르게 조절해 학습한 것보다 긴 context를 쓰게 하는 방법." }
+m-rope: { ko: M-RoPE, en: Multimodal RoPE, page: /foundations/vlm/, def: "RoPE의 위치를 시간, 세로, 가로로 나눠 이미지와 영상의 위치를 표현하는 방법." }
+muon: { ko: Muon, en: Muon Optimizer, page: /foundations/optimization/, def: "update 행렬의 모든 방향을 비슷한 크기로 고르게 만들어 weight를 갱신하는 optimizer." }
+scaling-law: { ko: scaling law, en: Scaling Law, page: /foundations/scaling-laws/, def: "모델 크기, 데이터, 계산량을 늘릴 때 loss가 줄어드는 규칙적인 관계." }
+grpo: { ko: GRPO, en: Group Relative Policy Optimization, page: /foundations/reasoning-rl/, def: "같은 문제의 답을 여러 개 만들고, 그룹 평균보다 나은 답의 확률을 높이는 RL. DeepSeek-R1이 사용." }
+distillation: { ko: distillation, en: Knowledge Distillation, page: /foundations/training-pipeline/, def: "큰 teacher 모델의 출력 분포를 작은 student 모델이 따라 배우게 하는 학습." }
+lora: { ko: LoRA, en: Low-Rank Adaptation, page: /foundations/peft-lora/, def: "원래 weight는 얼리고 작은 행렬 두 개의 곱만 학습하는 fine-tuning 방법." }
+fp8: { ko: FP8 · FP4, en: Low-Precision Float, page: /foundations/quantization/, def: "숫자 하나를 8비트나 4비트로 적는 floating point 형식. 메모리와 계산을 줄인다." }
+roofline: { ko: roofline model, en: Roofline Model, page: /foundations/gpu-architecture/, def: "프로그램의 속도가 계산 능력과 메모리 대역폭 중 어디에 막히는지 보여 주는 그래프." }
+continuous-batching: { ko: continuous batching, en: Continuous Batching, page: /foundations/inference-serving/, def: "끝난 요청의 자리에 새 요청을 바로 넣어 GPU가 쉬지 않게 하는 serving 방법." }
+acceptance-rate: { ko: acceptance rate, en: Acceptance Rate, page: /foundations/speculative-decoding/, def: "speculative decoding에서 draft token이 받아들여지는 비율. 두 모델의 분포가 비슷할수록 높다." }
+vit: { ko: ViT, en: Vision Transformer, page: /foundations/vit/, def: "이미지를 작은 patch로 잘라 단어처럼 Transformer에 넣는 모델." }
+patch: { ko: patch, en: Image Patch, page: /foundations/vit/, def: "이미지를 바둑판처럼 자른 한 칸. 보통 14×14나 16×16 pixel이며 token 하나가 된다." }
+clip: { ko: CLIP, en: Contrastive Language-Image Pretraining, page: /foundations/vlm/, def: "이미지와 설명 글이 서로 짝이면 vector가 가까워지도록 함께 학습한 모델." }
+vlm: { ko: VLM, en: Vision-Language Model, page: /foundations/vlm/, def: "이미지와 글을 함께 입력받는 모델. 보통 vision encoder, projector, LLM으로 이루어진다." }
+projector: { ko: projector, en: Multimodal Projector, page: /papers/llava/, def: "vision encoder의 출력을 LLM의 embedding 공간으로 옮기는 작은 layer." }
+diffusion: { ko: diffusion, en: Diffusion Model, page: /foundations/diffusion/, def: "noise를 조금씩 걷어 내며 데이터를 만드는 생성 모델." }
+cfg: { ko: CFG, en: Classifier-Free Guidance, page: /foundations/diffusion/, def: "조건이 있을 때와 없을 때의 예측 차이를 키워 조건을 더 잘 따르게 하는 방법." }
+flow-matching: { ko: flow matching, en: Flow Matching, page: /foundations/flow-matching/, def: "noise에서 데이터로 가는 길의 velocity를 직접 맞히도록 학습하는 생성 방법." }
+velocity-field: { ko: velocity field, en: Velocity Field, page: /foundations/flow-matching/, def: "모든 위치와 시간에서 어느 방향으로 얼마나 움직일지 알려 주는 화살표들." }
+meanflow: { ko: MeanFlow, en: Mean Flows, page: /papers/meanflow/, def: "순간 속도 대신 두 시점 사이의 평균 속도를 배워 한 번에 이미지를 만드는 방법." }
+jvp: { ko: JVP, en: Jacobian-Vector Product, page: /foundations/meanflow/, def: "입력을 정해진 방향으로 살짝 움직일 때 출력이 얼마나 변하는지. forward 한 번으로 계산할 수 있다." }

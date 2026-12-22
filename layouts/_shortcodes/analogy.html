@@ -1,0 +1,5 @@
+{{- /* 쉬운 비유: {{< analogy title="도서관 비유" >}}...{{< /analogy >}} */ -}}
+<aside class="analogy">
+  <div class="analogy-h">💡 {{ .Get "title" | default "쉽게 말하면" }}</div>
+  <div>{{ .Inner | $.Page.RenderString (dict "display" "block") }}</div>
+</aside>

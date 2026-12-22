@@ -1,0 +1,27 @@
+{{- $p := . -}}
+{{- $cm := partial "class-meta.html" . -}}
+{{- $cls := index $cm ($p.Params.attack_type | default "") -}}
+{{- $code := $p.Params.code | default dict -}}
+<a class="card paper-card" href="{{ $p.RelPermalink }}" style="--accent: var(--c-paper)"
+   data-targets="{{ delimit ($p.Params.targets | default slice) " " }}"
+   data-kind="{{ $p.Params.kind | default "security" }}" data-class="{{ $p.Params.attack_type }}" data-access="{{ $p.Params.access }}"
+   data-status="{{ $p.Params.status }}" data-year="{{ $p.Params.year }}"
+   data-code="{{ if $code.repo }}yes{{ else }}no{{ end }}"
+   data-difficulty="{{ $p.Params.difficulty | default 3 }}" data-date="{{ $p.Date.Unix }}">
+  <div class="pc-top">
+    <span class="eyebrow">{{ with $p.Params.venue }}{{ . }}{{ else }}arXiv{{ end }} · {{ $p.Params.year }}</span>
+    <span class="status s-{{ $p.Params.status }}">{{ index (dict "done" "완독" "reading" "읽는 중" "to-read" "읽을 예정") ($p.Params.status | default "to-read") }}</span>
+  </div>
+  <h3>{{ $p.Title }}</h3>
+  {{- with $p.Params.title_ko }}<div class="pc-ko">{{ . }}</div>{{ end }}
+  <p class="pc-tldr">{{ $p.Params.tldr | default $p.Summary | markdownify | plainify | htmlUnescape | truncate 140 }}</p>
+  <div class="chips">
+    {{- if eq $p.Params.kind "theory" }}<span class="chip" style="--chip: var(--c-attn)">🧠 {{ $p.Params.field | default "딥러닝 이론" }}</span>{{ end }}
+    {{- with $cls }}<span class="chip" style="--chip: {{ .color | safeCSS }}">{{ .icon }} {{ .ko }}</span>{{ end }}
+    {{- partial "comp-chips-plain.html" ($p.Params.targets | default slice) }}
+  </div>
+  <div class="pc-foot">
+    <span class="diff" title="난이도 {{ $p.Params.difficulty | default 3 }}/5">{{ range seq 5 }}<i class="{{ if le . ($p.Params.difficulty | default 3) }}on{{ end }}"></i>{{ end }}</span>
+    {{- if $code.repo }}<span class="chip" style="--chip: var(--c-defense)">⌨ 공식 코드</span>{{ else if $code.reimpl }}<span class="chip" style="--chip: var(--c-attn)">⌨ 재구현</span>{{ end }}
+  </div>
+</a>

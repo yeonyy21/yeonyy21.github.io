@@ -1,0 +1,54 @@
+name: Deploy Hugo site to Pages
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 0 * * *"   # 매일 09:00 KST — 레이더 갱신
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      # 실패하면 저장소에 있는 data/radar.json 을 그대로 쓴다
+      - name: Refresh arXiv radar
+        run: python scripts/fetch_radar.py
+        continue-on-error: true
+        timeout-minutes: 5
+      - uses: peaceiris/actions-hugo@v3
+        with:
+          hugo-version: "0.172.3"
+          extended: true
+      - id: pages
+        uses: actions/configure-pages@v6
+      - run: hugo --gc --minify --baseURL "${{ steps.pages.outputs.base_url }}/"
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: ./public
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

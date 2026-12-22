@@ -1,0 +1,179 @@
+{{- define "main" }}
+{{- if .Params.guide }}
+{{- /* 가이드 문서(논문 읽는 법 등)는 일반 글 레이아웃 */ -}}
+<article class="post-single">
+  <header class="post-header">
+    {{ partial "breadcrumbs.html" . }}
+    <h1 class="post-title">{{ .Title }}</h1>
+    {{- with .Description }}<div class="post-description">{{ . }}</div>{{ end }}
+  </header>
+  {{- if (.Param "ShowToc") }}{{ partial "toc.html" . }}{{ end }}
+  <div class="post-content md-content">{{ partial "anchored_headings.html" .Content }}</div>
+</article>
+{{- else }}
+{{- $p := . -}}
+{{- $code := .Params.code | default dict -}}
+{{- $targets := .Params.targets | default slice -}}
+{{- $cm := partial "class-meta.html" . -}}
+{{- $cls := index $cm (.Params.attack_type | default "") -}}
+{{- $accessKo := dict "white" "white-box (weight·gradient 접근)" "gray" "gray-box (logit·logprob 등 부분 정보)" "black" "black-box (API 텍스트만)" -}}
+<div class="read-progress" aria-hidden="true"><span id="read-progress"></span></div>
+<article class="post-single paper-single">
+  <header class="paper-head">
+    {{ partial "breadcrumbs.html" . }}
+    <div class="eyebrow" style="--accent: var(--c-paper)">
+      {{ with .Params.venue }}{{ . }}{{ else }}arXiv{{ end }} · {{ .Params.year }}{{ with .Params.arxiv }} · arXiv:{{ . }}{{ end }}
+    </div>
+    <h1 class="post-title">{{ .Title }}</h1>
+    {{- with .Params.title_ko }}<p class="title-ko">{{ . }}</p>{{ end }}
+    {{- with .Params.authors }}<p class="authors">{{ . }}</p>{{ end }}
+    <div class="paper-links">
+      {{- with .Params.arxiv }}
+      <a class="btn" href="https://arxiv.org/abs/{{ . }}" target="_blank" rel="noopener">📄 arXiv</a>
+      <a class="btn" href="https://arxiv.org/pdf/{{ . }}" target="_blank" rel="noopener">⬇ PDF</a>
+      {{- end }}
+      {{- with $code.repo }}<a class="btn primary" href="https://github.com/{{ . }}" target="_blank" rel="noopener">⌨ 공식 코드</a>{{ end }}
+      {{- range .Params.links }}<a class="btn" href="{{ .url }}" target="_blank" rel="noopener">🔗 {{ .name }}</a>{{ end }}
+      <span class="paper-status s-{{ .Params.status }}">{{ index (dict "done" "✓ 완독" "reading" "◐ 읽는 중" "to-read" "○ 읽을 예정") (.Params.status | default "to-read") }}</span>
+    </div>
+    {{- with .Params.tldr }}
+    <div class="tldr">
+      <div class="tldr-h"><span>TL;DR</span><span class="muted">한 문장 요약</span></div>
+      <div class="tldr-b">{{ . | markdownify }}</div>
+    </div>
+    {{- end }}
+  </header>
+
+  {{- if eq .Params.kind "theory" }}
+  <section class="surface-card theory-card">
+    {{- if $targets }}
+    <div class="surface-diagram">
+      {{ partial "arch-diagram.html" (dict "mode" "mini" "highlight" $targets "id" "paper-arch" "tone" "here") }}
+      <div class="surface-hint mono">빛나는 부위 = 이 논문이 바꾼(또는 다루는) 구조 · 클릭하면 해당 개념으로</div>
+    </div>
+    {{- end }}
+    <div class="surface-meta">
+      <div class="eyebrow" style="--accent: var(--c-attn)">ARCHITECTURE · DEEP LEARNING THEORY</div>
+      <h3>{{ .Params.field | default "딥러닝 이론" }}</h3>
+      {{- with .Keywords }}<div class="chips">{{ range . }}<span class="chip" style="--chip: var(--c-attn)">{{ . }}</span>{{ end }}</div>{{ end }}
+      <dl class="meta-dl">
+        {{- with .Params.contribution }}<div><dt>핵심 기여</dt><dd>{{ . | markdownify }}</dd></div>{{ end }}
+        <div><dt>난이도</dt><dd><span class="diff">{{ range seq 5 }}<i class="{{ if le . ($p.Params.difficulty | default 3) }}on{{ end }}"></i>{{ end }}</span></dd></div>
+        {{- with .Params.models }}<div><dt>이 아이디어를 쓰는 모델</dt><dd class="chips">{{ range . }}{{ $id := . }}{{ range first 1 (where hugo.Data.models "id" $id) }}<a class="chip" style="--chip: var(--c-model)" href="{{ printf "/models/#m-%s" .id | relURL }}">{{ .name }}</a>{{ end }}{{ end }}</dd></div>{{ end }}
+      </dl>
+      {{- with .Params.foundations }}
+      <div class="prereq">
+        <div class="prereq-h">🧭 같이 보면 좋은 기초 페이지</div>
+        <div class="chips">{{ range . }}{{ with site.GetPage (printf "/foundations/%s" .) }}<a class="chip concept-chip" href="{{ .RelPermalink }}">{{ .Params.icon }} {{ .LinkTitle }}</a>{{ end }}{{ end }}</div>
+      </div>
+      {{- end }}
+      {{- with .Params.concepts }}
+      <div class="prereq">
+        <div class="prereq-h">📚 먼저 알아야 할 개념</div>
+        <div class="chips">
+          {{- range . }}{{ with index hugo.Data.glossary . }}<a class="chip concept-chip" href="{{ .page | relURL }}" title="{{ .def }}">{{ .ko }}</a>{{ end }}{{ end }}
+        </div>
+      </div>
+      {{- end }}
+    </div>
+  </section>
+  {{- else }}
+  <section class="surface-card">
+    <div class="surface-diagram">
+      {{ partial "arch-diagram.html" (dict "mode" "mini" "highlight" $targets "id" "paper-arch") }}
+      <div class="surface-hint mono">빨간 부위 = 이 논문이 공격하는 곳 · 클릭하면 공격 지도로</div>
+    </div>
+    <div class="surface-meta">
+      <div class="eyebrow" style="--accent: var(--c-attack)">ATTACK SURFACE</div>
+      <h3>이 논문이 노리는 모델 부위</h3>
+      <div class="chips">{{ partial "comp-chips.html" $targets }}</div>
+      <dl class="meta-dl">
+        {{- with $cls }}<div><dt>분류</dt><dd><span class="chip" style="--chip: {{ .color | safeCSS }}">{{ .icon }} {{ .ko }}</span></dd></div>{{ end }}
+        {{- with .Params.access }}<div><dt>공격자 접근</dt><dd>{{ index $accessKo . }}</dd></div>{{ end }}
+        {{- with .Params.cia }}<div><dt>CIA</dt><dd class="cia">{{ range . }}<span class="cia-{{ . }}">{{ index (dict "C" "기밀성" "I" "무결성" "A" "가용성") . }}</span>{{ end }}</dd></div>{{ end }}
+        {{- with .Params.owasp }}<div><dt>OWASP LLM</dt><dd class="mono">{{ . }}</dd></div>{{ end }}
+        <div><dt>난이도</dt><dd><span class="diff">{{ range seq 5 }}<i class="{{ if le . ($p.Params.difficulty | default 3) }}on{{ end }}"></i>{{ end }}</span></dd></div>
+      </dl>
+      {{- with .Params.concepts }}
+      <div class="prereq">
+        <div class="prereq-h">📚 먼저 알아야 할 개념</div>
+        <div class="chips">
+          {{- range . }}{{ with index hugo.Data.glossary . }}<a class="chip concept-chip" href="{{ .page | relURL }}" title="{{ .def }}">{{ .ko }}</a>{{ end }}{{ end }}
+        </div>
+      </div>
+      {{- end }}
+    </div>
+  </section>
+
+  {{- end }}
+
+  {{- if or $code.repo $code.reimpl }}
+  <section class="codemap">
+    <div class="codemap-h">
+      <span class="eyebrow" style="--accent: var(--c-defense)">CODE MAP</span>
+      {{- if $code.repo }}
+      <a class="mono" href="https://github.com/{{ $code.repo }}" target="_blank" rel="noopener">github.com/{{ $code.repo }} ↗</a>
+      {{- with $code.license }}<span class="chip">{{ . }}</span>{{ end }}
+      {{- else }}
+      <span class="muted">공식 코드가 공개되지 않아, 본문 아래 <b>최소 재구현</b>으로 핵심 로직을 따라갑니다.</span>
+      {{- end }}
+    </div>
+    {{- with $code.files }}
+    <ol class="codemap-files">
+      {{- range . }}
+      {{- $url := printf "https://github.com/%s/blob/%s/%s" $code.repo ($code.branch | default "main") .path -}}
+      {{- with .line }}{{ $url = printf "%s#L%v" $url . }}{{ end }}
+      <li>
+        <a href="{{ $url }}" target="_blank" rel="noopener" class="mono">{{ .path }}{{ with .fn }} <b>· {{ . }}()</b>{{ end }}</a>
+        <span>{{ .what | markdownify }}</span>
+      </li>
+      {{- end }}
+    </ol>
+    {{- end }}
+    {{- with $code.note }}<p class="codemap-note">{{ . | markdownify }}</p>{{ end }}
+  </section>
+  {{- end }}
+
+  {{- if (.Param "ShowToc") }}{{ partial "toc.html" . }}{{ end }}
+
+  <div class="post-content md-content">
+    {{- partial "anchored_headings.html" .Content -}}
+  </div>
+
+  {{- /* 공격 지도와 연결 */ -}}
+  {{- $rel := slice -}}
+  {{- range hugo.Data.attacks }}{{ $a := . }}{{ range .papers }}{{ if and $p.Params.arxiv (eq .id $p.Params.arxiv) }}{{ $rel = $rel | append $a }}{{ end }}{{ end }}{{ end -}}
+  {{- with $rel }}
+  <section class="related">
+    <div class="sec-title"><h2>공격 지도에서</h2><a href="{{ "atlas/" | relURL }}">전체 지도 →</a></div>
+    <div class="grid c2">
+      {{- range . }}
+      <a class="card attack-mini" href="{{ printf "/atlas/#a-%s" .id | relURL }}" style="--accent: var(--c-attack)">
+        <div class="eyebrow">{{ .en }}</div>
+        <h4>{{ .ko }}</h4>
+        <p><b>구조적 원인</b> — {{ .root }}</p>
+      </a>
+      {{- end }}
+    </div>
+  </section>
+  {{- end }}
+
+  {{- $sib := slice -}}
+  {{- range where site.RegularPages "Section" "papers" }}
+    {{- if and (ne .RelPermalink $p.RelPermalink) (not .Params.guide) (intersect (.Params.targets | default slice) $targets) }}{{ $sib = $sib | append . }}{{ end }}
+  {{- end }}
+  {{- with $sib }}
+  <section class="related">
+    <div class="sec-title"><h2>{{ if eq $p.Params.kind "theory" }}같은 구조를 다룬 노트{{ else }}같은 부위를 노리는 논문{{ end }}</h2></div>
+    <div class="grid c2">{{ range first 4 . }}{{ partial "paper-card.html" . }}{{ end }}</div>
+  </section>
+  {{- end }}
+
+  <footer class="post-footer">
+    <ul class="post-tags">{{ range (.GetTerms "tags") }}<li><a href="{{ .Permalink }}">{{ .LinkTitle }}</a></li>{{ end }}</ul>
+    {{- partial "post_nav_links.html" . }}
+  </footer>
+</article>
+<script src="{{ "js/paper.js" | relURL }}" defer></script>
+{{- end }}
+{{- end }}

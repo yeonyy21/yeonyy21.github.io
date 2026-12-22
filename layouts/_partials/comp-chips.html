@@ -1,0 +1,2 @@
+{{- /* (slice of component ids) → 색상 칩 */ -}}
+{{- range . }}{{ $t := . }}{{ range first 1 (where hugo.Data.components "id" $t) }}<a class="chip dot g-{{ .group }}" href="{{ printf "/atlas/#%s" .id | relURL }}" title="{{ .en }}">{{ .ko }}</a>{{ end }}{{ end -}}

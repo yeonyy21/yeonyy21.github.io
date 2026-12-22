@@ -1,0 +1,11 @@
+{{- /* Keshav 3-pass 읽기 체크리스트. 체크 상태는 localStorage에 저장 */ -}}
+<div class="pass" data-key="pass:{{ .Page.RelPermalink }}">
+  <div class="pass-h"><span class="eyebrow" style="--accent: var(--c-paper)">3-PASS READING</span><span class="muted">읽기 진행도 (이 브라우저에 저장)</span></div>
+  <ol>
+    <li><label><input type="checkbox"> <b>1차 (5–10분)</b> 제목·초록·서론·소제목·결론만 — 무엇을, 왜 했나?</label></li>
+    <li><label><input type="checkbox"> <b>2차 (1시간)</b> 그림·표·위협 모델·핵심 알고리즘 — 어떻게 했나?</label></li>
+    <li><label><input type="checkbox"> <b>3차 (몇 시간)</b> 수식 유도·코드 재구현·가정 비판 — 내가 다시 만들 수 있나?</label></li>
+    <li><label><input type="checkbox"> <b>코드</b> 공식 구현의 핵심 함수를 직접 읽고 최소 재구현을 돌려 봤다</label></li>
+  </ol>
+  <div class="pass-bar"><span></span></div>
+</div>

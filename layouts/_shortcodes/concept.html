@@ -1,0 +1,6 @@
+{{- $id := .Get 0 -}}
+{{- with index hugo.Data.glossary $id -}}
+<a class="concept" href="{{ .page | relURL }}" data-tip="{{ .en }} — {{ .def }}">{{ with $.Inner }}{{ . | $.Page.RenderString }}{{ else }}{{ .ko }}{{ end }}</a>
+{{- else -}}
+{{- warnf "glossary에 없는 용어: %s (%s)" $id $.Position -}}{{ $.Inner }}
+{{- end -}}

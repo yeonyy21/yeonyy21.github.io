@@ -1,0 +1,90 @@
+{{- define "main" }}
+{{- $notes := slice -}}
+{{- range .RegularPages.ByDate.Reverse }}{{ if not .Params.guide }}{{ $notes = $notes | append . }}{{ end }}{{ end -}}
+{{- $withCode := 0 -}}
+{{- range $notes }}{{ $c := .Params.code | default dict }}{{ if or $c.repo $c.reimpl }}{{ $withCode = add $withCode 1 }}{{ end }}{{ end -}}
+{{- $cm := partial "class-meta.html" . -}}
+
+{{- /* 타임라인용: 공격 지도에 연결된 모든 논문 + 노트 */ -}}
+{{- $tl := slice -}}
+{{- range hugo.Data.attacks }}{{ $a := . }}
+  {{- range .papers }}{{ $tl = $tl | append (dict "t" .t "id" (.id | default "") "url" (.url | default "") "y" .y "cls" $a.class "target" (index $a.targets 0) "attack" $a.ko) }}{{ end }}
+{{- end -}}
+{{- range $notes }}{{ if and (eq .Params.kind "theory") .Params.targets }}{{ $tl = $tl | append (dict "t" .Title "id" (.Params.arxiv | default "") "url" .RelPermalink "y" .Params.year "cls" "theory" "target" (index .Params.targets 0) "attack" (.Params.field | default "딥러닝 이론")) }}{{ end }}{{ end -}}
+{{- $nTheory := len (where $notes "Params.kind" "theory") -}}
+{{- $noteMap := dict -}}
+{{- range $notes }}{{ $n := . }}{{ with .Params.arxiv }}{{ $noteMap = merge $noteMap (dict . $n.RelPermalink) }}{{ end }}{{ end -}}
+
+<div class="wide papers-page">
+  <section class="page-hero" style="--accent: var(--c-paper)">
+    <div class="eyebrow">PAPER NOTES · 논문 해부실</div>
+    <h1>논문을 <span class="grad">구조로</span> 읽는다</h1>
+    <p class="lead">
+      두 종류의 노트가 있습니다. <b>🧠 딥러닝 이론 노트</b>는 Transformer, MLA, Gated DeltaNet, flow matching, MeanFlow처럼 최신 모델의 뼈대가 된 논문을 <b>논문의 그림과 notation 그대로</b> 따라가며 풀어 씁니다.
+      <b>🛡 보안 노트</b>는 <b>threat model</b>, <b>노리는 모델 부위</b>, 방어 관점까지 다룹니다. 두 노트 모두 <b>수식을 항별로 풀어 읽고</b>, <b>공식 코드의 핵심 함수</b>와 <b>최소 재구현</b>으로 확인합니다.
+    </p>
+    <div class="hero-stats">
+      <div><b>{{ len $notes }}</b><span>해부한 논문</span></div>
+      <div><b>{{ $nTheory }}</b><span>딥러닝 이론 노트</span></div>
+      <div><b id="ref-count">{{ len $tl }}</b><span>타임라인에 있는 논문</span></div>
+      <div><b>{{ $withCode }}</b><span>코드로 따라가기</span></div>
+    </div>
+    <div class="hero-actions">
+      <a class="btn primary" href="{{ "papers/how-to-read/" | relURL }}">📐 논문 읽는 법 · 노트 템플릿</a>
+      <a class="btn" href="{{ "radar/" | relURL }}">📡 오늘의 최신 논문 (레이더)</a>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-title"><h2>연구 타임라인 — 모델 부위 × 연도</h2><span class="muted mono">● 논문 · 색 = 모델 부위 · ◆ = 해부 노트 있음</span></div>
+    <div id="paper-timeline" class="timeline-viz card"></div>
+  </section>
+
+  <section>
+    <div class="sec-title"><h2>해부 노트</h2><span class="muted mono" id="paper-count">{{ len $notes }}편</span></div>
+    <div class="filters card" id="paper-filters">
+      <div class="f-row"><span class="f-label">분야</span>
+        <div class="chips">
+          <button class="chip" style="--chip: var(--c-attn)" data-f="kind" data-v="theory" aria-pressed="false">🧠 딥러닝 이론</button>
+          <button class="chip" style="--chip: var(--c-attack)" data-f="kind" data-v="security" aria-pressed="false">🛡 AI 보안</button>
+        </div>
+      </div>
+      <div class="f-row"><span class="f-label">모델 부위</span>
+        <div class="chips">
+          {{- range hugo.Data.components }}<button class="chip dot g-{{ .group }}" data-f="targets" data-v="{{ .id }}" aria-pressed="false">{{ .ko }}</button>{{ end }}
+        </div>
+      </div>
+      <div class="f-row"><span class="f-label">공격 분류</span>
+        <div class="chips">
+          {{- range $k, $v := $cm }}<button class="chip" style="--chip: {{ $v.color | safeCSS }}" data-f="class" data-v="{{ $k }}" aria-pressed="false">{{ $v.icon }} {{ $v.ko }}</button>{{ end }}
+        </div>
+      </div>
+      <div class="f-row"><span class="f-label">접근 · 상태</span>
+        <div class="chips">
+          <button class="chip" data-f="access" data-v="white" aria-pressed="false">⬜ white-box</button>
+          <button class="chip" data-f="access" data-v="gray" aria-pressed="false">◧ gray-box</button>
+          <button class="chip" data-f="access" data-v="black" aria-pressed="false">⬛ black-box</button>
+          <button class="chip" data-f="status" data-v="done" aria-pressed="false">✓ 완독</button>
+          <button class="chip" data-f="status" data-v="reading" aria-pressed="false">◐ 읽는 중</button>
+          <button class="chip" style="--chip: var(--c-defense)" data-f="code" data-v="yes" aria-pressed="false">⌨ 공식 코드 있음</button>
+        </div>
+      </div>
+      <div class="f-row"><span class="f-label">alignment</span>
+        <select id="paper-sort" class="input">
+          <option value="date">최근 작성순</option>
+          <option value="year">논문 연도순</option>
+          <option value="difficulty">난이도 낮은 순</option>
+        </select>
+        <button class="chip" id="paper-reset">초기화</button>
+      </div>
+    </div>
+    <div class="grid c3" id="paper-grid">
+      {{- range $notes }}{{ partial "paper-card.html" . }}{{ end }}
+    </div>
+    <p class="empty muted" id="paper-empty" hidden>조건에 맞는 노트가 없어요. 필터를 줄여 보세요.</p>
+  </section>
+
+  <script id="timeline-data" type="application/json">{{ dict "papers" $tl "notes" $noteMap "components" hugo.Data.components | jsonify | safeJS }}</script>
+  <script src="{{ "js/papers.js" | relURL }}" defer></script>
+</div>
+{{- end }}

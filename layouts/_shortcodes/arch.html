@@ -1,0 +1,6 @@
+{{- $hl := slice -}}
+{{- with .Get "highlight" }}{{ range split . "," }}{{ $hl = $hl | append (trim . " ") }}{{ end }}{{ end -}}
+<figure class="arch-embed">
+  {{ partial "arch-diagram.html" (dict "mode" "mini" "highlight" $hl "id" (printf "arch-sc-%d" .Ordinal)) }}
+  {{- with .Get "caption" }}<figcaption>{{ . | $.Page.RenderString }}</figcaption>{{ end }}
+</figure>

@@ -1,0 +1,12 @@
+{{- /* {{< codenote repo="owner/name" path="dir/file.py" fn="func" line="11" branch="main" >}}설명{{< /codenote >}} */ -}}
+{{- $repo := .Get "repo" -}}{{- $path := .Get "path" -}}{{- $branch := .Get "branch" | default "main" -}}
+{{- $url := printf "https://github.com/%s/blob/%s/%s" $repo $branch $path -}}
+{{- with .Get "line" }}{{ $url = printf "%s#L%s" $url . }}{{ end -}}
+<div class="codenote">
+  <a class="codenote-link" href="{{ $url }}" target="_blank" rel="noopener">
+    <span class="codenote-gh">⌥ 공식 구현</span>
+    <span class="mono">{{ $repo }}/<b>{{ $path }}</b>{{ with .Get "fn" }} · <i>{{ . }}()</i>{{ end }}</span>
+    <span class="codenote-arrow">↗</span>
+  </a>
+  {{- with .Inner }}<div class="codenote-b">{{ . | $.Page.RenderString (dict "display" "block") }}</div>{{ end }}
+</div>

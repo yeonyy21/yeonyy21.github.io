@@ -1,39 +1,33 @@
-# Chirpy Starter
+# Attention Is All You Hack
 
-[![Gem Version](https://img.shields.io/gem/v/jekyll-theme-chirpy)][gem]&nbsp;
-[![GitHub license](https://img.shields.io/github/license/cotes2020/chirpy-starter.svg?color=blue)][mit]
+모델 구조에서 출발하는 딥러닝 · AI 보안 스터디 블로그입니다. → https://yeonyy21.github.io/
 
-A minimal, ready-to-use template for creating a blog with the [**Chirpy**][chirpy] Jekyll theme. Get up and running in minutes with all critical files pre-configured.
+- **구조 기초**: attention, MLA, MoE, KV cache, ViT, VLM, flow matching, MeanFlow …
+- **논문 노트**: 딥러닝 이론과 AI 보안 논문을 수식, 그림, 공식 코드로 따라 읽기
+- **모델 해부도**: 최신 모델의 구조 비교
+- **공격 지도**: 모델 부위별 공격과 방어
+- **레이더**: arXiv의 새 AI 보안 논문 (매일 자동 갱신)
 
-## Why This Starter Exists
+## 로컬에서 실행하기
 
-When installing Chirpy through [RubyGems.org][gem], Jekyll can only read a subset of theme files (`_data`, `_layouts`, `_includes`, `_sass`, `assets`) and limited `_config.yml` options from the gem. As a result, users cannot enjoy the full out-of-the-box experience that Chirpy offers.
+[Hugo extended](https://gohugo.io/installation/) 0.172 이상이 필요합니다.
 
-To unlock all features, the following files must be present in your Jekyll site:
-
-```shell
-.
-├── _config.yml
-├── _plugins
-├── _tabs
-└── index.html
+```bash
+git clone --recurse-submodules https://github.com/yeonyy21/yeonyy21.github.io.git
+cd yeonyy21.github.io
+hugo server
 ```
 
-This starter bundles those files from the latest **Chirpy** release along with a [CD][CD] workflow, so you can start writing immediately.
+## 새 논문 노트 만들기
 
-## Usage
+```bash
+python scripts/new_paper.py 2307.15043     # arXiv id로 노트 뼈대 생성 (draft)
+python scripts/fetch_radar.py              # 레이더 데이터 갱신
+```
 
-Check out the [theme's docs](https://github.com/cotes2020/jekyll-theme-chirpy/wiki).
+`main`에 push하면 GitHub Actions가 자동으로 배포합니다.
 
-## Contributing
+## 출처
 
-This repository is automatically updated with new releases from the theme repository. If you encounter any issues or want to contribute to its improvement, please visit the [theme repository][chirpy] to provide feedback.
-
-## License
-
-This work is published under [MIT][mit] License.
-
-[gem]: https://rubygems.org/gems/jekyll-theme-chirpy
-[chirpy]: https://github.com/cotes2020/jekyll-theme-chirpy/
-[CD]: https://en.wikipedia.org/wiki/Continuous_deployment
-[mit]: https://github.com/cotes2020/chirpy-starter/blob/master/LICENSE
+- 테마: [PaperMod](https://github.com/adityatelange/hugo-PaperMod) (MIT)
+- 논문 그림과 코드 발췌는 각 글에 출처와 라이선스를 적었습니다. 저작권은 원저자에게 있습니다.

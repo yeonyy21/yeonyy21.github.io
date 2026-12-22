@@ -1,0 +1,47 @@
+{{- /* 기초 페이지 하단: 원문 논문 · 공식 코드 · 이 개념을 쓰는 모델. front matter refs / models */ -}}
+{{- $refs := .Params.refs | default dict -}}
+{{- $models := .Params.models | default slice -}}
+{{- if or $refs.papers $refs.code $models }}
+<section class="found-refs">
+  <div class="sec-title"><h2>📚 원문과 공식 코드로 더 깊이</h2></div>
+  <div class="grid c2">
+    {{- with $refs.papers }}
+    <div class="card ref-card" style="--accent: var(--c-paper)">
+      <div class="eyebrow">PAPERS · 원문</div>
+      <ul class="ref-list">
+        {{- range . }}
+        <li>
+          {{- $url := .url | default (printf "https://arxiv.org/abs/%s" (.arxiv | default "")) -}}
+          <a href="{{ $url }}" target="_blank" rel="noopener"><b>{{ .t }}</b></a>
+          <span class="mono muted">{{ with .who }}{{ . }} · {{ end }}{{ .y }}{{ with .arxiv }} · arXiv:{{ . }}{{ end }}</span>
+          {{- with .note }}<p>{{ . | markdownify }}</p>{{ end }}
+          {{- with .notepage }}<a class="chip" style="--chip: var(--c-paper)" href="{{ . | relURL }}">📝 해부 노트</a>{{ end }}
+        </li>
+        {{- end }}
+      </ul>
+    </div>
+    {{- end }}
+    {{- with $refs.code }}
+    <div class="card ref-card" style="--accent: var(--c-defense)">
+      <div class="eyebrow">CODE · 공식 구현에서 읽을 곳</div>
+      <ul class="ref-list">
+        {{- range . }}
+        {{- $u := printf "https://github.com/%s" .repo -}}
+        {{- if .path }}{{ $u = printf "https://github.com/%s/blob/%s/%s" .repo (.ref | default "main") .path }}{{ with .line }}{{ $u = printf "%s#L%v" $u . }}{{ end }}{{ end -}}
+        <li>
+          <a href="{{ $u }}" target="_blank" rel="noopener" class="mono">{{ .repo }}{{ with .path }}/<b>{{ . }}</b>{{ end }}{{ with .fn }} · {{ . }}{{ end }}</a>
+          {{- with .what }}<p>{{ . | markdownify }}</p>{{ end }}
+        </li>
+        {{- end }}
+      </ul>
+    </div>
+    {{- end }}
+  </div>
+  {{- with $models }}
+  <div class="ref-models">
+    <span class="muted">이 개념을 쓰는 모델 →</span>
+    {{- range . }}{{ $id := . }}{{ range first 1 (where hugo.Data.models "id" $id) }}<a class="chip" style="--chip: var(--c-model)" href="{{ printf "/models/#m-%s" .id | relURL }}">{{ .name }}</a>{{ end }}{{ end }}
+  </div>
+  {{- end }}
+</section>
+{{- end }}

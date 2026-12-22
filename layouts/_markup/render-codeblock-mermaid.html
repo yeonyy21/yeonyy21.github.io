@@ -1,0 +1,5 @@
+<div class="mermaid-wrap"><pre class="mermaid">
+{{- .Inner | htmlEscape | safeHTML }}
+</pre></div>
+{{- /* footer는 partialCached라서 페이지별 조건을 걸 수 없다 → 다이어그램 옆에서 직접 불러온다 */ -}}
+<script type="module" src="{{ "js/mermaid-init.js" | relURL }}"></script>

@@ -1,0 +1,106 @@
+{{- /*
+  LLM 구조 + 생애주기 다이어그램 (data/components.yaml 기반)
+  params (dict):
+    mode      : "atlas" | "mini" | "link" | "heat"   (기본 link)
+    highlight : slice of component ids — 빨갛게 빛남 (mini 모드에서는 나머지를 흐리게)
+    counts    : bool — 구성요소별 공격 수 배지 표시
+    id        : svg element id
+*/ -}}
+{{- $mode := .mode | default "link" -}}
+{{- $hl := .highlight | default slice -}}
+{{- $counts := .counts | default false -}}
+{{- $tone := .tone | default "attack" -}}
+{{- $svgid := .id | default (printf "arch-%d" now.UnixNano) -}}
+{{- $attacks := hugo.Data.attacks -}}
+<svg class="arch arch-{{ $mode }} tone-{{ $tone }}{{ if $hl }} has-hl{{ end }}" id="{{ $svgid }}" viewBox="0 0 1200 720" role="img"
+  aria-label="LLM 구조와 생애주기 다이어그램: 학습 단계, 추론 forward pass, 애플리케이션, 하드웨어">
+  <defs>
+    <filter id="{{ $svgid }}-glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="6" result="b" />
+      <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
+    </filter>
+    <marker id="{{ $svgid }}-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" class="arrowhead" />
+    </marker>
+    <linearGradient id="{{ $svgid }}-block" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0" class="stop-a" />
+      <stop offset="1" class="stop-b" />
+    </linearGradient>
+  </defs>
+
+  <!-- bands -->
+  <g class="bands">
+    <rect class="band band-train" x="20" y="22" width="1160" height="132" rx="18" />
+    <rect class="band band-infer" x="20" y="178" width="1160" height="322" rx="18" />
+    <rect class="band band-sys" x="20" y="522" width="1160" height="98" rx="18" />
+    <rect class="band band-hw" x="20" y="626" width="1160" height="74" rx="18" />
+    <text class="band-label" x="40" y="48">01 · TRAINING TIME — 학습 단계</text>
+    <text class="band-label" x="40" y="204">02 · INFERENCE — forward pass</text>
+    <text class="band-label" x="612" y="540">03 · APPLICATION — 시스템</text>
+  </g>
+
+  <!-- transformer block container -->
+  <g class="tblock">
+    <rect x="512" y="214" width="432" height="266" rx="16" fill="url(#{{ $svgid }}-block)" />
+    <text class="tblock-label" x="928" y="472" text-anchor="end">TRANSFORMER BLOCK × N</text>
+  </g>
+
+  <!-- flows -->
+  <g class="flows" marker-end="url(#{{ $svgid }}-arr)">
+    <path class="flow" d="M250 94 L314 94" />
+    <path class="flow" d="M530 94 L594 94" />
+    <path class="flow" d="M810 94 L874 94" />
+    <path class="flow flow-weights" d="M1020 126 C1020 176 936 170 936 210" />
+    <path class="flow" d="M210 333 L234 333" />
+    <path class="flow" d="M352 333 L366 333" />
+    <path class="flow" d="M484 333 L506 333" />
+    <path class="flow" d="M944 333 L956 333" />
+    <path class="flow" d="M1062 333 L1070 333" />
+    <path class="flow" d="M621 336 L621 312" />
+    <path class="flow" d="M835 312 L835 330" />
+    <path class="flow flow-soft" d="M548 424 C522 400 516 300 524 276" />
+    <path class="flow flow-soft" d="M908 424 C936 400 940 300 932 276" />
+    <path class="flow flow-in" d="M165 548 C165 520 125 510 125 482" />
+    <path class="flow flow-in" d="M443 548 C443 506 262 500 214 452" />
+    <path class="flow flow-tool" d="M1124 372 C1124 540 720 590 574 579" />
+  </g>
+  <text class="flow-label" x="840" y="560">도구 호출 · 결과 재입력</text>
+  <text class="flow-label" x="1040" y="168">weight 로드</text>
+
+  <!-- components -->
+  {{- range hugo.Data.components }}
+  {{- $id := .id -}}
+  {{- $n := 0 -}}
+  {{- range $attacks }}{{ if in .targets $id }}{{ $n = add $n 1 }}{{ end }}{{ end -}}
+  {{- $isHl := in $hl $id -}}
+  {{- $cx := add .x (div .w 2) -}}
+  {{- if or (eq $mode "link") (eq $mode "mini") }}<a href="{{ if eq $mode "mini" }}{{ printf "/atlas/#%s" .id | relURL }}{{ else }}{{ .page | relURL }}{{ end }}" class="comp-link">{{ end }}
+  <g class="comp g-{{ .group }}{{ if $isHl }} hl{{ end }}" data-id="{{ $id }}" data-count="{{ $n }}"
+    {{- if or (eq $mode "atlas") (eq $mode "heat") }} tabindex="0" role="button" aria-label="{{ .ko }} ({{ .en }}) — 공격 {{ $n }}건"{{ end }}>
+    <title>{{ .ko }} · {{ .en }} — {{ .desc }}</title>
+    <rect class="comp-box" x="{{ .x }}" y="{{ .y }}" width="{{ .w }}" height="{{ .h }}" rx="11" />
+    <rect class="comp-heat" x="{{ .x }}" y="{{ .y }}" width="{{ .w }}" height="{{ .h }}" rx="11" />
+    {{- if eq $id "context" }}
+    <text class="ko" x="{{ $cx }}" y="{{ add .y 30 }}" text-anchor="middle">{{ .ko }}</text>
+    <text class="en" x="{{ $cx }}" y="{{ add .y 47 }}" text-anchor="middle">{{ .en }}</text>
+    {{- $segs := slice "SYSTEM PROMPT" "USER · HISTORY" "RETRIEVED DOCS" "TOOL OUTPUT" -}}
+    {{- range $i, $s := $segs }}
+    <rect class="ctx-seg ctx-seg-{{ $i }}" x="56" y="{{ add 270 (mul $i 46) }}" width="138" height="36" rx="7" />
+    <text class="ctx-seg-t" x="125" y="{{ add 293 (mul $i 46) }}" text-anchor="middle">{{ $s }}</text>
+    {{- end }}
+    {{- else if lt .h 50 }}
+    <text class="ko" x="{{ $cx }}" y="{{ add .y (div .h 2) | add 5 }}" text-anchor="middle">{{ .ko }} <tspan class="en">· {{ .en }}</tspan></text>
+    {{- else }}
+    <text class="ko" x="{{ $cx }}" y="{{ add .y (div .h 2) | add -2 }}" text-anchor="middle">{{ .ko }}</text>
+    <text class="en" x="{{ $cx }}" y="{{ add .y (div .h 2) | add 15 }}" text-anchor="middle">{{ .en }}</text>
+    {{- end }}
+    {{- if and $counts (gt $n 0) }}
+    <g class="badge">
+      <circle cx="{{ add .x .w | add -4 }}" cy="{{ add .y 4 }}" r="12" />
+      <text x="{{ add .x .w | add -4 }}" y="{{ add .y 8 }}" text-anchor="middle">{{ $n }}</text>
+    </g>
+    {{- end }}
+  </g>
+  {{- if or (eq $mode "link") (eq $mode "mini") }}</a>{{ end }}
+  {{- end }}
+</svg>

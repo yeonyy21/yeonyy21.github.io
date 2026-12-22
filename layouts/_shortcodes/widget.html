@@ -1,0 +1,20 @@
+{{- /* {{< widget name="kv-calculator" preset="llama-3.1-8b" >}} — 모든 인자는 이름 있는 인자 */ -}}
+{{- $name := .Get "name" -}}
+{{- $id := printf "w-%s-%d" $name .Ordinal -}}
+<div class="widget" id="{{ $id }}" data-widget="{{ $name }}"
+  {{- range $k, $v := .Params }}{{ if ne $k "name" }} data-{{ $k }}="{{ $v }}"{{ end }}{{ end }}>
+  <noscript>이 시각화는 JavaScript가 필요합니다.</noscript>
+</div>
+{{- /* Page.Store는 dev server rebuild에서도 남으므로, "처음 등장한 순번"을 저장해 다시 렌더링돼도 script가 빠지지 않게 한다 */ -}}
+{{- $lib := .Page.Store.Get "widgetLib" }}
+{{- if or (eq $lib nil) (eq $lib .Ordinal) }}
+{{- .Page.Store.Set "widgetLib" .Ordinal }}
+<script id="models-json" type="application/json">{{ hugo.Data.models | jsonify | safeJS }}</script>
+<script src="{{ "js/widgets/_lib.js" | relURL }}" defer></script>
+{{- end }}
+{{- $key := printf "widget-%s" $name -}}
+{{- $seen := .Page.Store.Get $key }}
+{{- if or (eq $seen nil) (eq $seen .Ordinal) }}
+{{- .Page.Store.Set $key .Ordinal }}
+<script src="{{ printf "js/widgets/%s.js" $name | relURL }}" defer></script>
+{{- end }}

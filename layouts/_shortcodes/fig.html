@@ -1,0 +1,11 @@
+{{- /* 논문 원본 그림: {{< fig src="/img/papers/x.webp" cite="Vaswani et al. 2017" paper="1706.03762" n="Figure 1" license="CC BY 4.0" size="mid" >}}캡션{{< /fig >}} */ -}}
+{{- $src := .Get "src" -}}
+{{- $paper := .Get "paper" -}}
+{{- $url := .Get "url" | default (cond (ne $paper "") (printf "https://arxiv.org/abs/%s" $paper) "") -}}
+<figure class="paper-fig {{ .Get "size" }}">
+  <img src="{{ $src | relURL }}" alt="{{ .Get "alt" | default (.Get "n") }}" loading="lazy" decoding="async">
+  <figcaption>
+    {{- with .Get "n" }}<b>{{ . }}.</b> {{ end }}{{ with .Inner }}{{ . | $.Page.RenderString }}{{ end }}
+    <span class="src">출처: {{ with $url }}<a href="{{ . }}" target="_blank" rel="noopener">{{ $.Get "cite" }}</a>{{ else }}{{ .Get "cite" }}{{ end }}{{ with .Get "license" }} · {{ . }}{{ end }}</span>
+  </figcaption>
+</figure>

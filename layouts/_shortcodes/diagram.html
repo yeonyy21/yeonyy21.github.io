@@ -1,0 +1,5 @@
+{{- /* 직접 그린 SVG: {{< diagram caption="..." >}}<svg ...>...</svg>{{< /diagram >}} — Inner는 가공하지 않는다 */ -}}
+<figure class="diagram{{ with .Get "class" }} {{ . }}{{ end }}">
+  {{ .Inner | safeHTML }}
+  {{- with .Get "caption" }}<figcaption>{{ . | $.Page.RenderString }}</figcaption>{{ end }}
+</figure>

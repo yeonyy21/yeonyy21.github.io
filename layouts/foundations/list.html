@@ -1,0 +1,52 @@
+{{- define "main" }}
+{{- $stages := partial "stages.html" . -}}
+{{- $pages := .RegularPages.ByWeight -}}
+<div class="wide found-page">
+  <section class="page-hero" style="--accent: var(--c-attn)">
+    <div class="eyebrow">FOUNDATIONS · 구조부터 이해하기</div>
+    <h1>최신 모델을 읽으려면 <span class="grad">모델의 해부학</span>부터</h1>
+    <p class="lead">
+      tensor 한 덩어리가 token이 되고, attention을 지나 KV cache에 쌓이고, GPU 위에서 계산됩니다. 여기에 MoE, MLA, linear attention, ViT, flow matching까지 더해
+      <b>2026년의 모델 구조를 읽는 데 필요한 개념</b>을 {{ len $pages }}개 정거장으로 나눴습니다.
+      정거장마다 <b>움직이는 시각화</b>, <b>논문 원문과 공식 코드 링크</b>가 있고, 그 부위를 노리는 <b>실제 공격</b>도 자동으로 연결됩니다.
+    </p>
+  </section>
+
+  <section>
+    <div class="sec-title"><h2>구조도에서 바로 들어가기</h2><span class="muted mono">부위를 클릭하면 해당 개념 페이지로</span></div>
+    <div class="card">{{ partial "arch-diagram.html" (dict "mode" "link" "counts" true "id" "found-arch" "tone" "here") }}</div>
+  </section>
+
+  <section class="roadmap">
+    <div class="sec-title"><h2>학습 로드맵</h2><span class="muted mono">{{ len $pages }} stops · 위에서 아래로</span></div>
+    {{- $cur := "" -}}
+    {{- range $i, $p := $pages }}
+      {{- $st := printf "%v" ($p.Params.stage | default 1) -}}
+      {{- if ne $st $cur }}
+        {{- if ne $cur "" }}</div></div>{{ end }}
+        {{- $cur = $st }}
+        {{- $meta := index $stages $st }}
+        <div class="rm-stage">
+          <div class="rm-stage-h"><span class="rm-stage-n mono">STAGE {{ $st }}</span><h3>{{ $meta.t }}</h3><span class="muted">{{ $meta.s }}</span></div>
+          <div class="rm-nodes">
+      {{- end }}
+      {{- $n := 0 -}}
+      {{- range hugo.Data.attacks }}{{ if intersect .targets ($p.Params.components | default slice) }}{{ $n = add $n 1 }}{{ end }}{{ end -}}
+      <a class="rm-node card" href="{{ $p.RelPermalink }}">
+        <span class="rm-num mono">{{ printf "%02d" (add $i 1) }}</span>
+        <span class="rm-icon">{{ $p.Params.icon }}</span>
+        <div class="rm-body">
+          <h4>{{ $p.Title }}</h4>
+          <p>{{ $p.Description }}</p>
+          <div class="chips">
+            {{- partial "comp-chips-plain.html" ($p.Params.components | default slice) }}
+            {{- if gt $n 0 }}<span class="chip" style="--chip: var(--c-attack)">⚔ 연결된 공격 {{ $n }}</span>{{ end }}
+            {{- with $p.Params.widgets }}<span class="chip" style="--chip: var(--c-attn)">🎛 시각화 {{ len . }}</span>{{ end }}
+          </div>
+        </div>
+      </a>
+    {{- end }}
+    {{- if $pages }}</div></div>{{ end }}
+  </section>
+</div>
+{{- end }}

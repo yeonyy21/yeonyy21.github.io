@@ -1,0 +1,207 @@
+# AI 모델 구성요소 = 이 블로그의 뼈대.
+# 논문(targets), 공격(targets), 기초 개념(components)이 모두 이 id로 연결된다.
+# x,y,w,h = arch-diagram SVG(viewBox 0 0 1200 720) 상의 위치.
+
+- id: training-data
+  ko: "Training Data"
+  en: "pretraining corpus"
+  group: train
+  x: 40
+  y: 62
+  w: 210
+  h: 64
+  page: /foundations/training-pipeline/
+  desc: 웹 크롤링·코드·책 등 수조 token 규모의 pretraining 말뭉치와 fine-tuning 데이터.
+  surface: 누구나 웹에 글을 쓸 수 있고, 데이터는 사람이 다 검수할 수 없을 만큼 크다. 학습은 데이터의 출처를 따지지 않고 통계적으로 흡수한다. 따라서 '데이터를 쓰는 사람'이 곧 '모델을 프로그래밍하는 사람'이 된다.
+
+- id: pretraining
+  ko: "Objective"
+  en: "NTP · MTL · MTP"
+  group: train
+  x: 320
+  y: 62
+  w: 210
+  h: 64
+  page: /foundations/mtl-mtp/
+  desc: 다음 token 예측(NTP), multi-task learning(MTL), multi-token prediction(MTP) 등 모델이 최소화하는 loss function.
+  surface: loss function은 '그럴듯한 다음 token'만 보상한다. 사실성·안전성은 목표 함수 밖에 있다. 그래서 암기(memorization)와 데이터 편향이 그대로 능력이 된다.
+
+- id: alignment
+  ko: "Alignment"
+  en: "SFT · RLHF · RL"
+  group: train
+  x: 600
+  y: 62
+  w: 210
+  h: 64
+  page: /foundations/training-pipeline/
+  desc: 지시 따르기·거절 행동을 가르치는 SFT, RLHF, DPO 등 사후 학습 단계.
+  surface: alignment은 pretraining으로 얻은 거대한 능력 위에 얹은 '얇은 행동 layer'다. 거절은 내부적으로 소수의 방향/회로에 의존한다. 그래서 적은 fine-tuning, 최적화된 suffix, activation 조작으로 비교적 쉽게 벗겨진다.
+
+- id: weights
+  ko: "Weights"
+  en: "precision · quantization"
+  group: train
+  x: 880
+  y: 62
+  w: 280
+  h: 64
+  page: /foundations/quantization/
+  desc: 학습 결과물인 parameter tensor와 그 배포 형태(FP16/BF16, INT8/4, MXFP4 등).
+  surface: weight는 결국 메모리에 놓인 숫자다. 공개 weight는 white-box 공격(fine-tuning, 방향 제거)을 허용한다. quantization 변환은 '원본과 다른 모델'을 만든다. 물리 메모리의 비트 플립은 동작을 바꾼다.
+
+- id: context
+  ko: "Context Window"
+  en: "system · user · docs"
+  group: mem
+  x: 40
+  y: 214
+  w: 170
+  h: 262
+  page: /foundations/context-window/
+  desc: system prompt·대화 이력·검색 문서·도구 출력이 하나의 token sequence로 이어 붙은 입력 공간.
+  surface: 모델에게는 '명령'과 '데이터'를 구분하는 채널이 없다. 모든 것이 같은 token 스트림이다. 게다가 context가 길어질수록 in-context learning이 강해져 alignment보다 prompt 내 예시를 따른다.
+
+- id: tokenizer
+  ko: "Tokenizer"
+  en: "BPE"
+  group: infer
+  x: 240
+  y: 300
+  w: 112
+  h: 66
+  page: /foundations/tokenizer-embedding/
+  desc: 텍스트를 BPE 등으로 정수 token id sequence로 바꾸는 전처리기.
+  surface: 어휘(vocab)는 학습 데이터와 따로 만들어진다. 그래서 거의 학습되지 않은 'glitch token'이 존재한다. 같은 문자열도 여러 방식으로 tokenize될 수 있어 필터를 우회할 여지가 생긴다.
+
+- id: embedding
+  ko: "Embedding"
+  en: "token → vector"
+  group: infer
+  x: 372
+  y: 300
+  w: 112
+  h: 66
+  page: /foundations/tokenizer-embedding/
+  desc: token id를 d차원 vector로 바꾸는 lookup 테이블. 모든 연산의 출발점.
+  surface: embedding 공간은 연속적이다. 그래서 gradient로 '어떤 token을 넣을지' 최적화할 수 있다(GCG). 문장 embedding은 원문을 거의 복원할 만큼 정보를 담고 있다(vec2text).
+
+- id: attention
+  ko: "Self-Attention"
+  en: "Q · K · V"
+  group: infer
+  x: 528
+  y: 232
+  w: 186
+  h: 76
+  page: /foundations/attention/
+  desc: softmax(QKᵀ/√d)·V. 각 token이 다른 token에서 정보를 끌어오는 유일한 통로.
+  surface: attention weight는 입력에 의해 결정된다. 그래서 공격자 token이 attention을 '끌어당겨' 다른 지시를 덮어쓸 수 있다. 입력 길이에 대해 연산·메모리가 O(n²)로 증가한다.
+
+- id: kv-cache
+  ko: "KV Cache"
+  en: "past K, V"
+  group: mem
+  x: 528
+  y: 336
+  w: 186
+  h: 62
+  page: /foundations/kv-cache/
+  desc: 이미 계산한 Key/Value를 저장해 decoding을 빠르게 하는 메모리. prefix caching으로 요청 간에 공유되기도 한다.
+  surface: cache는 '이전에 누가 무엇을 보냈는지'에 따라 응답 속도를 바꾼다. 사용자 간에 공유되면 timing만으로 남의 prompt를 추측할 수 있다.
+
+- id: ffn
+  ko: "FFN"
+  en: "MLP · SwiGLU"
+  group: infer
+  x: 742
+  y: 232
+  w: 186
+  h: 76
+  page: /foundations/transformer-block/
+  desc: token별로 독립 적용되는 2 layer MLP(SwiGLU 등). 지식이 저장되는 곳으로 여겨진다.
+  surface: FFN 뉴런·방향은 특정 개념(거절, 독성 등)과 연결된다. 특정 뉴런/weight만 바꿔도 행동이 크게 달라진다. backdoor trigger가 숨는 곳이기도 하다.
+
+- id: moe-router
+  ko: "MoE Router"
+  en: "top-k experts"
+  group: infer
+  x: 742
+  y: 336
+  w: 186
+  h: 62
+  page: /foundations/moe/
+  desc: token마다 상위 k개 expert(expert)만 골라 FFN을 실행하는 희소(sparse) 구조.
+  surface: routing은 batch 안의 다른 요청과 용량(capacity)을 공유할 수 있다. 그러면 남의 token이 내 routing을 바꾸고, 그 차이가 출력으로 새어 나온다. routing 결정 자체도 정보다.
+
+- id: residual
+  ko: "Residual Stream"
+  en: "x ← x + f(x)"
+  group: infer
+  x: 528
+  y: 424
+  w: 400
+  h: 40
+  page: /foundations/residual-norm/
+  desc: 모든 layer가 읽고 더해 쓰는 d차원 '공유 버스'. layer를 거치며 표현이 누적된다.
+  surface: 고수준 개념(거절, 진실성 등)이 residual stream의 선형 방향으로 표현된다. white-box 공격자는 그 방향 하나를 지우거나 더해서 행동을 조종할 수 있다.
+
+- id: logits
+  ko: "LM Head"
+  en: "logits"
+  group: infer
+  x: 962
+  y: 300
+  w: 100
+  h: 66
+  page: /foundations/decoding-sampling/
+  desc: 마지막 hidden state(h차원)를 어휘 크기 v의 점수로 projection하는 W ∈ ℝ^{v×h}.
+  surface: h ≪ v이므로 모든 logit vector는 h차원 부분공간 안에 놓인다. 따라서 API 출력(logprob, logit bias)만으로 hidden dimension과 마지막 layer weight를 복원할 수 있다.
+
+- id: decoding
+  ko: "Decoding"
+  en: "sampling"
+  group: infer
+  x: 1076
+  y: 300
+  w: 96
+  h: 66
+  page: /foundations/decoding-sampling/
+  desc: 확률분포에서 token을 고르고(temperature, top-p, speculative) 한 token씩 스트리밍하는 단계.
+  surface: token은 하나씩, 데이터에 따라 다른 속도로 나간다. 그래서 암호화된 패킷의 크기·timing만 봐도 응답 내용을 추측할 수 있다. 특정 decoding 설정은 암기된 학습 데이터를 쏟아내게 만든다.
+
+- id: rag
+  ko: "RAG"
+  en: "vector DB"
+  group: sys
+  x: 40
+  y: 548
+  w: 250
+  h: 58
+  page: /foundations/rag-agents/
+  desc: 질문과 비슷한 문서를 embedding 검색으로 찾아 context에 넣는 구조.
+  surface: 검색기는 '비슷함'만 본다. 공격자가 지식베이스에 문서 몇 개만 심어도 특정 질문의 답을 조작할 수 있다. 검색된 문서는 그대로 context에 들어간다.
+
+- id: agent
+  ko: "Agent"
+  en: "tools · loop"
+  group: sys
+  x: 318
+  y: 548
+  w: 250
+  h: 58
+  page: /foundations/rag-agents/
+  desc: 모델이 도구(웹, 코드 실행, 메일, API)를 호출하고 그 결과를 다시 읽는 루프.
+  surface: 도구 출력(웹페이지, 메일)은 신뢰할 수 없는 데이터다. 그런데 context에 들어가면 명령처럼 작동한다. 모델이 권한(전송, 결제, 실행)을 가지면 prompt injection이 실제 피해가 된다.
+
+- id: gpu
+  ko: "GPU & Serving"
+  en: "HBM · SRAM · batching"
+  group: hw
+  x: 40
+  y: 638
+  w: 1132
+  h: 52
+  page: /foundations/gpu-architecture/
+  desc: HBM·SRAM·tensor core, batch scheduling, prefix cache, quantization kernel 등 모델이 실제로 돌아가는 하드웨어·runtime.
+  surface: 여러 사용자가 같은 GPU·batch·cache를 공유한다. 메모리 초기화 누락, timing 차이, 비트 플립 같은 고전적 하드웨어 보안 문제가 모델 수준의 유출과 조작으로 이어진다.

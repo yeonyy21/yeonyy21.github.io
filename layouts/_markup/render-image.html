@@ -1,0 +1,13 @@
+{{- /* page bundle 이미지는 리사이즈한 WebP로 serving하고, 클릭하면 원본 */ -}}
+{{- $u := urls.Parse .Destination -}}
+{{- $alt := .PlainText -}}
+{{- $res := "" -}}
+{{- if not $u.IsAbs }}{{ $res = .Page.Resources.Get $u.Path }}{{ end -}}
+{{- if and $res (in (slice "jpeg" "png" "webp") $res.MediaType.SubType) -}}
+  {{- $img := $res -}}
+  {{- if eq $res.MediaType.SubType "jpeg" }}{{ $img = $res.Filter images.AutoOrient }}{{ end -}}
+  {{- if gt $img.Width 1400 }}{{ $img = $img.Resize "1400x webp q82" }}{{ else if ne $img.MediaType.SubType "webp" }}{{ $img = $img.Process "webp q85" }}{{ end -}}
+  <a class="img-link" href="{{ $res.RelPermalink }}" target="_blank" rel="noopener"><img src="{{ $img.RelPermalink }}" width="{{ $img.Width }}" height="{{ $img.Height }}" alt="{{ $alt }}" loading="lazy" decoding="async"{{ with .Title }} title="{{ . }}"{{ end }}></a>
+{{- else -}}
+  <img src="{{ .Destination | safeURL }}" alt="{{ $alt }}" loading="lazy" decoding="async"{{ with .Title }} title="{{ . }}"{{ end }}>
+{{- end -}}

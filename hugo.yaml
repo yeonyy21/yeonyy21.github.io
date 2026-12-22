@@ -1,0 +1,108 @@
+baseURL: "https://yeonyy21.github.io/"
+locale: ko-KR
+timeZone: Asia/Seoul   # 날짜만 적은 글이 UTC 기준 미래로 처리되지 않게
+defaultContentLanguage: ko
+hasCJKLanguage: true
+title: "Attention Is All You Hack"
+theme: PaperMod
+
+enableRobotsTXT: true
+enableEmoji: true
+buildDrafts: false
+pagination:
+  pagerSize: 12
+
+minify:
+  disableXML: true
+  minifyOutput: true
+
+outputs:
+  home: [HTML, RSS, JSON]   # JSON = 검색 인덱스
+
+taxonomies:
+  tag: tags
+  category: categories
+
+params:
+  env: production
+  title: "Attention Is All You Hack"
+  description: "모델 구조에서 출발하는 딥러닝 · AI 보안 스터디 — Transformer, MLA, MoE, VLM, MeanFlow, 논문 노트, 공격 지도"
+  author: "yeonyy21"
+  keywords: [AI Security, LLM Security, Deep Learning, Transformer, Attention, MLA, MoE, KV Cache, VLM, Flow Matching, MeanFlow, Jailbreak, Prompt Injection]
+  defaultTheme: dark
+  disableThemeToggle: false
+  ShowReadingTime: true
+  ShowShareButtons: false
+  ShowPostNavLinks: true
+  ShowBreadCrumbs: true
+  ShowCodeCopyButtons: true
+  ShowWordCount: false
+  ShowToc: true
+  TocOpen: true
+  ShowFullTextinRSS: true
+  mainSections: [papers, posts]
+
+  search:
+    fields: [title, tags, summary, content]
+    limit: 30
+
+  socialIcons:
+    - name: github
+      url: "https://github.com/yeonyy21"
+    - name: rss
+      url: "index.xml"
+
+  # 사이트 전역 링크
+  repo: "https://github.com/yeonyy21/yeonyy21.github.io"
+
+menu:
+  main:
+    - identifier: papers
+      name: 논문
+      url: /papers/
+      weight: 10
+    - identifier: radar
+      name: 레이더
+      url: /radar/
+      weight: 20
+    - identifier: atlas
+      name: 공격 지도
+      url: /atlas/
+      weight: 30
+    - identifier: models
+      name: 모델
+      url: /models/
+      weight: 40
+    - identifier: foundations
+      name: 기초
+      url: /foundations/
+      weight: 50
+    - identifier: posts
+      name: 글
+      url: /posts/
+      weight: 60
+    - identifier: search
+      name: 검색
+      url: /search/
+      weight: 70
+
+markup:
+  highlight:
+    noClasses: true
+    style: catppuccin-mocha
+    lineNos: false
+  goldmark:
+    renderer:
+      unsafe: true
+    extensions:
+      passthrough:
+        enable: true
+        delimiters:
+          block:
+            - ['$$', '$$']
+          inline:
+            - ['\(', '\)']
+            - ['$', '$']
+  tableOfContents:
+    startLevel: 2
+    endLevel: 3

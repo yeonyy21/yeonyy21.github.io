@@ -1,0 +1,10 @@
+{{- /* 공격 분류 메타: return dict */ -}}
+{{- $m := dict
+  "jailbreak"  (dict "ko" "안전장치 우회" "icon" "🔓" "color" "var(--c-attack)")
+  "poisoning"  (dict "ko" "오염 · backdoor" "icon" "☣️" "color" "var(--c-train)")
+  "extraction" (dict "ko" "모델 탈취" "icon" "🧲" "color" "var(--c-model)")
+  "privacy"    (dict "ko" "데이터·prompt 유출" "icon" "🕳️" "color" "var(--c-mem)")
+  "injection"  (dict "ko" "명령 주입 · 탈취" "icon" "💉" "color" "var(--c-sys)")
+  "integrity"  (dict "ko" "무결성 · 가용성" "icon" "💥" "color" "var(--c-hw)")
+-}}
+{{- return $m -}}

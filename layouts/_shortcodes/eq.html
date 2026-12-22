@@ -1,0 +1,18 @@
+{{- /* {{< eq tex="..." caption="..." >}}
+  기호 | 설명
+  ...
+{{< /eq >}} */ -}}
+{{- $tex := .Get "tex" -}}
+<figure class="eq">
+  <div class="eq-math">{{ transform.ToMath $tex (dict "displayMode" true "output" "htmlAndMathml" "throwOnError" false) }}</div>
+  {{- with .Get "caption" }}<figcaption>{{ . | $.Page.RenderString }}</figcaption>{{ end }}
+  {{- with trim .Inner "\n " }}
+  <dl class="eq-terms">
+    {{- range split . "\n" }}{{ $line := trim . " " }}{{ if $line }}
+    {{- $parts := split $line " | " }}
+    <div><dt>{{ transform.ToMath (index $parts 0) (dict "throwOnError" false) }}</dt><dd>{{ index $parts 1 | $.Page.RenderString }}</dd></div>
+    {{- end }}{{ end }}
+  </dl>
+  {{- end }}
+</figure>
+{{- .Page.Store.Set "hasMath" true -}}

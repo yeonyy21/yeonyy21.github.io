@@ -1,0 +1,196 @@
+/* ==========================================================================
+   Attention Is All You Hack — Neon Research Lab design tokens
+   ========================================================================== */
+
+:root {
+  --gap: 24px;
+  --content-gap: 22px;
+  --nav-width: 1240px;
+  --main-width: 780px;
+  --wide-width: 1240px;
+  --radius: 14px;
+
+  /* light */
+  --theme: #f6f7fb;
+  --entry: #ffffff;
+  --primary: #0b1220;
+  --secondary: #4b5567;
+  --tertiary: #e3e7ef;
+  --content: #1c2333;
+  --code-block-bg: #11111b;
+  --code-bg: #eceff5;
+  --border: #e2e6ee;
+  --glass: rgba(255, 255, 255, .72);
+  --grid-line: rgba(15, 23, 42, .045);
+
+  --c-attn: #0891b2;      /* attention / concepts */
+  --c-attack: #e11d48;    /* attacks */
+  --c-defense: #059669;   /* defenses */
+  --c-model: #d97706;     /* models */
+  --c-paper: #7c3aed;     /* papers */
+  --c-mem: #2563eb;       /* memory: kv cache / context */
+  --c-hw: #ea580c;        /* hardware */
+  --c-train: #9333ea;     /* training stage */
+  --c-sys: #ca8a04;       /* system: rag / agent */
+  --glow: 0 0 0 transparent;
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "Pretendard Variable", Pretendard, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --theme: #060a13;
+  --entry: #0c1220;
+  --primary: #e8eef9;
+  --secondary: #8d9ab3;
+  --tertiary: #1a2335;
+  --content: #c9d3e5;
+  --code-block-bg: #0a0f1c;
+  --code-bg: #141c2e;
+  --border: #1b2438;
+  --glass: rgba(12, 18, 32, .66);
+  --grid-line: rgba(148, 163, 184, .05);
+
+  --c-attn: #22d3ee;
+  --c-attack: #fb3b5e;
+  --c-defense: #34d399;
+  --c-model: #fbbf24;
+  --c-paper: #a78bfa;
+  --c-mem: #60a5fa;
+  --c-hw: #fb923c;
+  --c-train: #c084fc;
+  --c-sys: #facc15;
+  --glow: 0 0 24px rgba(34, 211, 238, .16);
+  color-scheme: dark;
+}
+
+/* ---------- base ---------- */
+html { scroll-padding-top: 80px; }
+body {
+  font-family: var(--font-sans);
+  font-feature-settings: "ss01", "tnum";
+  letter-spacing: -.005em;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  background:
+    radial-gradient(1200px 600px at 85% -10%, color-mix(in srgb, var(--c-paper) 10%, transparent), transparent 60%),
+    radial-gradient(900px 500px at -10% 10%, color-mix(in srgb, var(--c-attn) 9%, transparent), transparent 60%),
+    linear-gradient(var(--grid-line) 1px, transparent 1px) 0 0 / 40px 40px,
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px) 0 0 / 40px 40px,
+    var(--theme);
+  background-attachment: fixed;
+}
+.list { background: transparent !important; }
+code, pre, kbd, .mono { font-family: var(--font-mono); }
+
+/* wide pages (atlas, models, radar, home) */
+.main:has(.wide) { max-width: calc(var(--wide-width) + var(--gap) * 2); }
+
+/* ---------- header ---------- */
+.header {
+  position: sticky; top: 0; z-index: 50;
+  backdrop-filter: saturate(160%) blur(14px);
+  -webkit-backdrop-filter: saturate(160%) blur(14px);
+  background: color-mix(in srgb, var(--theme) 78%, transparent);
+  border-bottom: 1px solid var(--border);
+}
+.nav { max-width: calc(var(--nav-width) + var(--gap) * 2); }
+.logo a {
+  font-family: var(--font-mono);
+  font-weight: 700; font-size: 17px; letter-spacing: -.02em;
+  background: linear-gradient(90deg, var(--c-attn), var(--c-paper) 55%, var(--c-attack));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+#menu a { font-size: 15px; font-weight: 500; color: var(--secondary); transition: color .2s; }
+#menu a:hover, #menu .active { color: var(--primary); }
+#menu .active { border-bottom: 2px solid var(--c-attn); }
+
+/* ---------- headings / content ---------- */
+.post-title, .page-header h1 { letter-spacing: -.03em; }
+.page-header h1 { font-size: clamp(32px, 5vw, 46px); }
+.post-content { font-size: 17px; line-height: 1.85; }
+.post-content h2 {
+  margin-top: 2.4em; padding-top: .2em;
+  font-size: 1.55em; letter-spacing: -.02em;
+}
+.post-content h2::before {
+  content: "§"; font-family: var(--font-mono); font-weight: 400;
+  color: var(--c-attn); margin-right: .45em; opacity: .8;
+}
+.post-content h3 { font-size: 1.22em; margin-top: 1.8em; }
+.post-content a { color: var(--c-attn); box-shadow: none; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.post-content strong { color: var(--primary); }
+.post-content mark { background: color-mix(in srgb, var(--c-model) 30%, transparent); color: inherit; padding: 0 .2em; border-radius: 3px; }
+.post-content blockquote { border-inline-start: 3px solid var(--c-paper); background: color-mix(in srgb, var(--c-paper) 6%, transparent); padding: 10px 18px; border-radius: 0 10px 10px 0; }
+.post-content table { display: table; width: 100%; font-size: .92em; border-collapse: collapse; }
+.post-content table th { background: var(--code-bg); font-weight: 600; }
+.post-content table th, .post-content table td { border: 1px solid var(--border); padding: 8px 12px; }
+.post-content code { background: var(--code-bg); border-radius: 5px; padding: .1em .35em; font-size: .88em; }
+.post-content pre code { background: none; }
+.post-content pre { border: 1px solid var(--border); border-radius: 12px; }
+.post-content img { border-radius: 10px; }
+.post-content .katex-display { overflow-x: auto; overflow-y: hidden; padding: 6px 0; }
+.toc { border-radius: var(--radius); background: var(--entry); border: 1px solid var(--border); }
+.toc details summary { font-family: var(--font-mono); font-size: 14px; }
+
+/* ---------- generic pieces ---------- */
+.card {
+  background: var(--entry);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px 22px;
+  transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease;
+}
+a.card { display: block; color: inherit; }
+a.card:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--accent, var(--c-attn)) 60%, var(--border)); box-shadow: 0 10px 40px -20px var(--accent, var(--c-attn)); }
+
+.eyebrow {
+  font-family: var(--font-mono); font-size: 12px; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--accent, var(--c-attn));
+}
+.chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-family: var(--font-mono); font-size: 11.5px; line-height: 1;
+  padding: 5px 9px; border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--chip, var(--secondary)) 45%, transparent);
+  color: var(--chip, var(--secondary));
+  background: color-mix(in srgb, var(--chip, var(--secondary)) 10%, transparent);
+  white-space: nowrap;
+}
+.chip.dot::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+button.chip { cursor: pointer; }
+button.chip[aria-pressed="true"] { background: color-mix(in srgb, var(--chip, var(--c-attn)) 28%, transparent); color: var(--primary); border-color: var(--chip, var(--c-attn)); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.sec-title { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 56px 0 18px; }
+.sec-title h2 { font-size: 26px; letter-spacing: -.03em; margin: 0; }
+.sec-title a { font-family: var(--font-mono); font-size: 13px; color: var(--secondary); }
+.sec-title a:hover { color: var(--c-attn); }
+.muted { color: var(--secondary); }
+.grid { display: grid; gap: 16px; }
+.grid.c2 { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+.grid.c3 { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+.grid.c4 { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+
+.btn {
+  display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
+  font: 600 14px var(--font-sans); padding: 10px 16px; border-radius: 10px;
+  color: var(--primary); background: var(--entry); border: 1px solid var(--border);
+}
+.btn:hover { border-color: var(--c-attn); }
+.btn.primary { background: linear-gradient(135deg, var(--c-attn), var(--c-paper)); color: #050812; border: 0; }
+
+/* form controls used by widgets & filters */
+input[type="range"] { accent-color: var(--c-attn); }
+select, .input {
+  background: var(--entry); color: var(--primary); border: 1px solid var(--border);
+  border-radius: 8px; padding: 7px 10px; font: 14px var(--font-sans);
+}
+
+/* footer */
+.footer { font-family: var(--font-mono); font-size: 12px; }
+.footer a { color: var(--secondary); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

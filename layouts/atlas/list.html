@@ -1,0 +1,137 @@
+{{- define "main" }}
+{{- $cm := partial "class-meta.html" . -}}
+{{- $comps := hugo.Data.components -}}
+{{- $attacks := hugo.Data.attacks -}}
+{{- $paperIds := slice -}}
+{{- range $attacks }}{{ range .papers }}{{ $paperIds = $paperIds | append (.id | default .url) }}{{ end }}{{ end -}}
+{{- $notes := dict -}}
+{{- range where site.RegularPages "Section" "papers" }}{{ if not .Params.guide }}{{ $notes = merge $notes (dict .File.ContentBaseName (dict "title" .Title "url" .RelPermalink)) }}{{ end }}{{ end -}}
+{{- $classes := slice "jailbreak" "poisoning" "extraction" "privacy" "injection" "integrity" -}}
+
+<div class="wide atlas-page">
+  <section class="page-hero" style="--accent: var(--c-attack)">
+    <div class="eyebrow">ATTACK ATLAS · 공격 지도</div>
+    <h1>공격은 <span class="grad grad-red">모델의 어디</span>를 노리는가</h1>
+    <p class="lead">
+      LLM의 학습 → forward pass → 시스템 → 하드웨어를 한 장에 펼쳤습니다. 각 부위를 클릭하면 세 가지를 볼 수 있습니다.
+      그 부위가 <b>구조적으로 왜 취약한지</b>, 어떤 <b>공격</b>이 노리는지, 그리고 <b>원 논문과 방어</b>입니다.
+    </p>
+    <div class="hero-stats">
+      <div><b>{{ len $attacks }}</b><span>공격 기법</span></div>
+      <div><b>{{ len $comps }}</b><span>모델 부위</span></div>
+      <div><b>{{ len (uniq $paperIds) }}</b><span>연결된 논문</span></div>
+      <div><b>{{ len $notes }}</b><span>해부 노트</span></div>
+    </div>
+  </section>
+
+  <div class="atlas-filters card" id="atlas-filters">
+    <span class="f-label">강조</span>
+    <div class="chips">
+      {{- range $classes }}{{ $v := index $cm . }}<button class="chip" style="--chip: {{ $v.color | safeCSS }}" data-f="class" data-v="{{ . }}" aria-pressed="false">{{ $v.icon }} {{ $v.ko }}</button>{{ end }}
+    </div>
+    <div class="chips">
+      <button class="chip" data-f="phase" data-v="training" aria-pressed="false">학습 시점</button>
+      <button class="chip" data-f="phase" data-v="deployment" aria-pressed="false">배포 시점</button>
+      <button class="chip" data-f="phase" data-v="inference" aria-pressed="false">추론 시점</button>
+      <button class="chip" data-f="access" data-v="black" aria-pressed="false">⬛ black-box만</button>
+      <button class="chip" data-f="access" data-v="white" aria-pressed="false">⬜ white-box</button>
+    </div>
+  </div>
+
+  <section class="atlas-stage">
+    <div class="atlas-diagram card">
+      {{ partial "arch-diagram.html" (dict "mode" "atlas" "counts" true "id" "atlas-svg") }}
+      <div class="atlas-legend mono">
+        <span class="lg lg-train">학습 단계</span><span class="lg lg-infer">forward pass 연산</span><span class="lg lg-mem">메모리·context</span><span class="lg lg-sys">시스템</span><span class="lg lg-hw">하드웨어</span><span class="lg lg-badge">공격 수</span>
+      </div>
+    </div>
+    <aside class="atlas-panel card" id="atlas-panel" aria-live="polite">
+      <div class="panel-empty">
+        <div class="eyebrow">HOW TO READ</div>
+        <h3>부위를 하나 클릭해 보세요</h3>
+        <p class="muted">빨간 배지는 그 부위를 노리는 공격의 수입니다. 위 필터로 특정 유형만 강조할 수 있어요.</p>
+        <ul class="panel-tips">
+          <li><b>구조적 원인</b>: 그 부위의 설계가 왜 공격 표면이 되는지</li>
+          <li><b>공격 기법</b>: 메커니즘 · 접근 수준 · 원 논문</li>
+          <li><b>방어</b>: 알려진 완화책</li>
+        </ul>
+      </div>
+    </aside>
+  </section>
+
+  <section>
+    <div class="sec-title"><h2>부위 × 공격 유형 매트릭스</h2><span class="muted mono">셀을 클릭하면 해당 공격으로 이동</span></div>
+    <div class="matrix-wrap card">
+      <table class="matrix">
+        <thead><tr><th></th>{{ range $classes }}{{ $v := index $cm . }}<th style="--chip: {{ $v.color | safeCSS }}"><span>{{ $v.icon }}</span>{{ $v.ko }}</th>{{ end }}<th>합계</th></tr></thead>
+        <tbody>
+          {{- range $comps }}{{ $c := . }}
+          {{- $row := 0 }}
+          <tr>
+            <th><a href="#{{ .id }}" data-open="{{ .id }}" class="g-{{ .group }}"><i class="dotc"></i>{{ .ko }}</a></th>
+            {{- range $classes }}{{ $cls := . }}
+            {{- $hits := slice }}
+            {{- range $attacks }}{{ if and (in .targets $c.id) (eq .class $cls) }}{{ $hits = $hits | append . }}{{ end }}{{ end }}
+            {{- $row = add $row (len $hits) }}
+            <td class="cell n{{ len $hits }}" style="--chip: {{ (index $cm $cls).color | safeCSS }}"
+              {{- with $hits }} title="{{ range $i, $h := . }}{{ if $i }}, {{ end }}{{ $h.ko }}{{ end }}" data-open="{{ $c.id }}" data-class="{{ $cls }}" tabindex="0"{{ end }}>
+              {{- with $hits }}<span>{{ len . }}</span>{{ end }}
+            </td>
+            {{- end }}
+            <td class="cell-sum mono">{{ $row }}</td>
+          </tr>
+          {{- end }}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-title"><h2>위협 모델 지도</h2><span class="muted mono">공격자가 무엇을 볼 수 있나 × 언제 공격하나</span></div>
+    <div class="tm-grid">
+      <div class="tm-corner"></div>
+      {{- range slice "training" "deployment" "inference" }}<div class="tm-colh">{{ index (dict "training" "🧪 학습 시점" "deployment" "📦 배포·fine-tuning 시점" "inference" "⚡ 추론 시점") . }}</div>{{ end }}
+      {{- range slice "white" "gray" "black" }}{{ $acc := . }}
+      <div class="tm-rowh">{{ index (dict "white" "⬜ white-box<small>weight·gradient</small>" "gray" "◧ gray-box<small>logit·logprob·fine-tuning API</small>" "black" "⬛ black-box<small>텍스트 입출력만</small>") . | safeHTML }}</div>
+        {{- range slice "training" "deployment" "inference" }}{{ $ph := . }}
+        <div class="tm-cell">
+          {{- range $attacks }}{{ if and (eq .access $acc) (eq .phase $ph) }}
+          <a class="chip tm-chip" href="#a-{{ .id }}" style="--chip: {{ (index $cm .class).color | safeCSS }}">{{ .ko }}</a>
+          {{- end }}{{ end }}
+        </div>
+        {{- end }}
+      {{- end }}
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-title"><h2>전체 공격 카탈로그</h2><span class="muted mono" id="atlas-count">{{ len $attacks }}개</span></div>
+    <div class="grid c2" id="attack-grid">
+      {{- range $attacks }}{{ $a := . }}{{ $v := index $cm .class }}
+      <article class="card attack-card" id="a-{{ .id }}" data-class="{{ .class }}" data-phase="{{ .phase }}" data-access="{{ .access }}" data-targets="{{ delimit .targets " " }}" style="--accent: {{ $v.color | safeCSS }}">
+        <div class="ac-top">
+          <span class="chip" style="--chip: {{ $v.color | safeCSS }}">{{ $v.icon }} {{ $v.ko }}</span>
+          <span class="mono muted">{{ .owasp }} · {{ index (dict "white" "white-box" "gray" "gray-box" "black" "black-box") .access }} · {{ delimit .cia "" }}</span>
+        </div>
+        <h3>{{ .ko }} <small>{{ .en }}</small></h3>
+        <div class="chips">{{ partial "comp-chips.html" .targets }}</div>
+        <p>{{ .mechanism }}</p>
+        <div class="ac-root"><b>🧬 구조적 원인</b> {{ .root }}</div>
+        <ul class="ac-papers">
+          {{- range .papers }}
+          <li><a href="{{ with .id }}https://arxiv.org/abs/{{ . }}{{ else }}{{ .url }}{{ end }}" target="_blank" rel="noopener">{{ .t }}</a> <span class="mono muted">{{ .y }}</span></li>
+          {{- end }}
+        </ul>
+        <div class="ac-foot">
+          <div class="chips">{{ range .defenses }}<span class="chip" style="--chip: var(--c-defense)">🛡 {{ . }}</span>{{ end }}</div>
+          {{- with .note }}{{ with index $notes . }}<a class="btn primary" href="{{ .url }}">📝 해부 노트</a>{{ end }}{{ end }}
+        </div>
+      </article>
+      {{- end }}
+    </div>
+  </section>
+
+  <script id="atlas-data" type="application/json">{{ dict "components" $comps "attacks" $attacks "notes" $notes "classes" $cm | jsonify | safeJS }}</script>
+  <script src="{{ "js/atlas.js" | relURL }}" defer></script>
+</div>
+{{- end }}

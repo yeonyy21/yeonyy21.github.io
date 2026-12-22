@@ -1,0 +1,2 @@
+{{- /* (slice of component ids) → 링크 없는 색상 칩. 카드 자체가 <a>일 때 쓴다 (<a> 안의 <a>는 HTML에서 깨짐) */ -}}
+{{- range . }}{{ $t := . }}{{ range first 1 (where hugo.Data.components "id" $t) }}<span class="chip dot g-{{ .group }}" title="{{ .en }}">{{ .ko }}</span>{{ end }}{{ end -}}

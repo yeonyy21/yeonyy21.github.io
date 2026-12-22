@@ -1,0 +1,101 @@
+{{- define "main" }}
+{{- $notes := slice -}}
+{{- range (where site.RegularPages "Section" "papers").ByDate.Reverse }}{{ if not .Params.guide }}{{ $notes = $notes | append . }}{{ end }}{{ end -}}
+{{- $found := where site.RegularPages "Section" "foundations" -}}
+{{- $posts := (where site.RegularPages "Section" "posts").ByDate.Reverse -}}
+{{- $radar := (hugo.Data.radar | default dict).papers | default slice -}}
+<div class="wide home">
+  <section class="hero">
+    <canvas id="hero-canvas" aria-hidden="true"></canvas>
+    <div class="hero-inner">
+      <div class="hero-kicker mono"><span class="blink">▍</span> structure-first AI security notebook</div>
+      <h1 class="hero-title">Attention Is<br>All You <span class="glitch" data-text="Hack">Hack</span></h1>
+      <p class="hero-lead">
+        <b>모델 구조</b>에서 출발하는 AI 보안 스터디.
+        Transformer, MLA, MoE, KV cache부터 Qwen4와 DeepSeek-V4까지 구조를 먼저 이해하고,
+        공격이 <em>모델의 어디를, 왜</em> 노리는지 <b>논문과 코드로</b> 해부합니다.
+      </p>
+      <div class="hero-actions">
+        <a class="btn primary" href="{{ "atlas/" | relURL }}">⚔ 공격 지도 열기</a>
+        <a class="btn" href="{{ "papers/" | relURL }}">📝 논문 해부 노트</a>
+        <a class="btn" href="{{ "foundations/" | relURL }}">🧬 구조부터 배우기</a>
+      </div>
+      <div class="hero-meta mono">
+        <span><b>{{ len hugo.Data.attacks }}</b> attacks</span>
+        <span><b>{{ len hugo.Data.components }}</b> model parts</span>
+        <span><b>{{ len hugo.Data.models }}</b> models</span>
+        <span><b>{{ len $found }}</b> concepts</span>
+        <span><b>{{ len $notes }}</b> paper notes</span>
+      </div>
+    </div>
+    <div class="hero-legend mono"><span class="lg-tok">token</span><span class="lg-att">attention</span><span class="lg-adv">adversarial token</span></div>
+  </section>
+
+  <section>
+    <div class="sec-title"><h2>한 장으로 보는 LLM 공격 표면</h2><a href="{{ "atlas/" | relURL }}">공격 지도에서 자세히 →</a></div>
+    <div class="card home-arch">
+      {{ partial "arch-diagram.html" (dict "mode" "mini" "counts" true "id" "home-arch") }}
+    </div>
+  </section>
+
+  <section class="home-doors grid c4">
+    <a class="card door" href="{{ "papers/" | relURL }}" style="--accent: var(--c-paper)">
+      <span class="door-icon">📝</span><div class="eyebrow">PAPERS</div><h3>논문 해부실</h3>
+      <p>딥러닝 이론과 보안 논문을 수식 항별 해설, 원본 그림, 공식 코드로 따라 읽습니다.</p><span class="door-n mono">{{ len $notes }} notes →</span>
+    </a>
+    <a class="card door" href="{{ "atlas/" | relURL }}" style="--accent: var(--c-attack)">
+      <span class="door-icon">⚔️</span><div class="eyebrow">ATLAS</div><h3>공격 지도</h3>
+      <p>{{ len hugo.Data.components }}개 모델 부위 × 6개 공격 유형. 클릭 한 번이면 구조적 원인, 논문, 방어까지 볼 수 있습니다.</p><span class="door-n mono">{{ len hugo.Data.attacks }} attacks →</span>
+    </a>
+    <a class="card door" href="{{ "models/" | relURL }}" style="--accent: var(--c-model)">
+      <span class="door-icon">🧠</span><div class="eyebrow">MODELS</div><h3>모델 해부도</h3>
+      <p>Qwen4, DeepSeek-V4, Kimi K3, Gemma 4… layer 수, attention 방식, expert 구성, KV cache를 같은 눈금으로 비교합니다.</p><span class="door-n mono">{{ len hugo.Data.models }} models →</span>
+    </a>
+    <a class="card door" href="{{ "foundations/" | relURL }}" style="--accent: var(--c-attn)">
+      <span class="door-icon">🧬</span><div class="eyebrow">FOUNDATIONS</div><h3>구조 기초</h3>
+      <p>tensor와 attention부터 VLM, speculative decoding, MeanFlow까지. 움직이는 시각화로 직접 만져 보며 배웁니다.</p><span class="door-n mono">{{ len $found }} stops →</span>
+    </a>
+  </section>
+
+  <section class="grid c2 home-feeds">
+    <div>
+      <div class="sec-title"><h2>최근 해부 노트</h2><a href="{{ "papers/" | relURL }}">전체 →</a></div>
+      <div class="grid">{{ $th := where $notes "Params.kind" "theory" }}{{ $sec := where $notes "Params.kind" "ne" "theory" }}{{ range first 2 $th }}{{ partial "paper-card.html" . }}{{ end }}{{ range first 2 $sec }}{{ partial "paper-card.html" . }}{{ end }}</div>
+    </div>
+    <div>
+      <div class="sec-title"><h2>📡 레이더 · 최신 arXiv</h2><a href="{{ "radar/" | relURL }}">오늘의 논문 전체 →</a></div>
+      <div class="card radar-mini">
+        {{- range first 7 $radar }}
+        <a class="rm-item" href="https://arxiv.org/abs/{{ .id }}" target="_blank" rel="noopener">
+          <span class="mono muted">{{ substr .published 5 5 }}</span>
+          <span class="rm-t">{{ .title }}</span>
+          <span class="chips">{{ range first 2 .cats }}<span class="chip rc rc-{{ . }}">{{ index (hugo.Data.radar.categories | default dict) . | default . }}</span>{{ end }}</span>
+        </a>
+        {{- else }}<p class="muted">레이더 데이터가 아직 없어요.</p>{{ end }}
+      </div>
+    </div>
+  </section>
+
+  <section class="grid c2">
+    <div>
+      <div class="sec-title"><h2>🎲 오늘의 개념</h2><a href="{{ "foundations/" | relURL }}">로드맵 →</a></div>
+      <a class="card concept-of-day" id="cod" href="{{ "foundations/" | relURL }}" style="--accent: var(--c-attn)">
+        <div class="eyebrow" id="cod-en">CONCEPT</div>
+        <h3 id="cod-ko">…</h3>
+        <p id="cod-def" class="muted"></p>
+        <span class="mono cod-more">자세히 →</span>
+      </a>
+      <script id="glossary-data" type="application/json">{{ hugo.Data.glossary | jsonify | safeJS }}</script>
+    </div>
+    <div>
+      <div class="sec-title"><h2>✍️ 글</h2><a href="{{ "posts/" | relURL }}">전체 →</a></div>
+      <div class="card post-mini">
+        {{- range first 5 $posts }}
+        <a href="{{ .RelPermalink }}"><span class="mono muted">{{ .Date.Format "2006-01-02" }}</span><span>{{ .Title }}</span></a>
+        {{- end }}
+      </div>
+    </div>
+  </section>
+</div>
+<script src="{{ "js/hero.js" | relURL }}" defer></script>
+{{- end }}

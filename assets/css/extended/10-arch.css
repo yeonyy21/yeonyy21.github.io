@@ -1,0 +1,76 @@
+/* ==========================================================================
+   Architecture diagram (shared SVG)
+   ========================================================================== */
+.arch { width: 100%; height: auto; display: block; overflow: visible; font-family: var(--font-sans); }
+.arch .g-train { --gc: var(--c-train); }
+.arch .g-infer { --gc: var(--c-attn); }
+.arch .g-mem   { --gc: var(--c-mem); }
+.arch .g-sys   { --gc: var(--c-sys); }
+.arch .g-hw    { --gc: var(--c-hw); }
+
+.arch .band { fill: color-mix(in srgb, var(--primary) 2.5%, transparent); stroke: var(--border); stroke-width: 1; }
+.arch .band-train { fill: color-mix(in srgb, var(--c-train) 5%, transparent); }
+.arch .band-hw { fill: color-mix(in srgb, var(--c-hw) 5%, transparent); }
+.arch .band-label, .arch .tblock-label, .arch .flow-label {
+  font-family: var(--font-mono); font-size: 11px; letter-spacing: .12em; fill: var(--secondary);
+}
+.arch .flow-label { letter-spacing: .02em; font-size: 11px; opacity: .8; }
+.arch .tblock rect { stroke: color-mix(in srgb, var(--c-attn) 45%, transparent); stroke-width: 1.2; stroke-dasharray: 6 5; }
+.arch .stop-a { stop-color: color-mix(in srgb, var(--c-attn) 7%, transparent); }
+.arch .stop-b { stop-color: color-mix(in srgb, var(--c-paper) 7%, transparent); }
+
+.arch .flow { fill: none; stroke: color-mix(in srgb, var(--secondary) 70%, transparent); stroke-width: 1.6; stroke-dasharray: 5 6; animation: flowdash 1.4s linear infinite; }
+.arch .flow-soft { opacity: .55; }
+.arch .flow-in { stroke: var(--c-sys); opacity: .8; }
+.arch .flow-tool { stroke: var(--c-sys); opacity: .55; }
+.arch .flow-weights { stroke: var(--c-train); }
+.arch .arrowhead { fill: color-mix(in srgb, var(--secondary) 80%, transparent); }
+@keyframes flowdash { to { stroke-dashoffset: -22; } }
+
+.arch .comp { cursor: pointer; outline: none; }
+.arch .comp-box {
+  fill: var(--entry);
+  stroke: color-mix(in srgb, var(--gc) 60%, transparent);
+  stroke-width: 1.5;
+  transition: stroke-width .2s, fill .2s, filter .2s;
+}
+.arch .comp-heat { fill: var(--gc); opacity: 0; pointer-events: none; transition: opacity .4s; }
+.arch .comp .ko { fill: var(--primary); font-weight: 700; font-size: 15px; letter-spacing: -.02em; pointer-events: none; }
+.arch .comp .en { fill: var(--secondary); font-family: var(--font-mono); font-size: 10.5px; font-weight: 400; pointer-events: none; }
+.arch .comp:hover .comp-box, .arch .comp:focus-visible .comp-box, .arch .comp.active .comp-box {
+  stroke: var(--gc); stroke-width: 2.6; fill: color-mix(in srgb, var(--gc) 14%, var(--entry));
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--gc) 55%, transparent));
+}
+.arch .ctx-seg { fill: color-mix(in srgb, var(--c-mem) 9%, transparent); stroke: color-mix(in srgb, var(--c-mem) 35%, transparent); stroke-dasharray: 3 3; }
+.arch .ctx-seg-3, .arch .ctx-seg-2 { fill: color-mix(in srgb, var(--c-sys) 9%, transparent); stroke: color-mix(in srgb, var(--c-sys) 40%, transparent); }
+.arch .ctx-seg-t { font-family: var(--font-mono); font-size: 9.5px; fill: var(--secondary); pointer-events: none; letter-spacing: .06em; }
+
+.arch .badge circle { fill: var(--c-attack); filter: drop-shadow(0 0 6px color-mix(in srgb, var(--c-attack) 70%, transparent)); }
+.arch .badge text { fill: #fff; font: 700 11.5px var(--font-mono); pointer-events: none; }
+
+/* highlight (attack tone) */
+.arch .comp.hl { --gc: var(--c-attack); }
+.arch .comp.hl .comp-box { stroke: var(--c-attack); stroke-width: 2.6; fill: color-mix(in srgb, var(--c-attack) 16%, var(--entry)); animation: hlpulse 2.2s ease-in-out infinite; }
+.arch.tone-here .comp.hl { --gc: var(--c-attn); }
+.arch.tone-here .comp.hl .comp-box { stroke: var(--c-attn); fill: color-mix(in srgb, var(--c-attn) 18%, var(--entry)); animation-name: herepulse; }
+.arch.has-hl .comp:not(.hl) { opacity: .38; }
+.arch.has-hl .comp:not(.hl):hover { opacity: 1; }
+@keyframes hlpulse { 0%,100% { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--c-attack) 50%, transparent)); } 50% { filter: drop-shadow(0 0 16px var(--c-attack)); } }
+@keyframes herepulse { 0%,100% { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--c-attn) 50%, transparent)); } 50% { filter: drop-shadow(0 0 16px var(--c-attn)); } }
+
+/* filter-driven dimming on atlas */
+.arch .comp.dim { opacity: .22; }
+.arch .comp.glow .comp-box { stroke: var(--fc, var(--c-attack)); stroke-width: 2.8; filter: drop-shadow(0 0 12px var(--fc, var(--c-attack))); }
+
+/* heat mode (radar) */
+.arch-heat .comp-heat { opacity: calc(var(--heat, 0) * .55); }
+.arch-heat .comp.sel .comp-box { stroke: var(--c-attn); stroke-width: 3; }
+
+.arch-mini .comp-link:focus-visible { outline: none; }
+.arch-embed { margin: 28px 0; }
+.arch-embed figcaption { text-align: center; font-size: 13px; color: var(--secondary); margin-top: 8px; }
+
+@media (max-width: 720px) {
+  .arch .en, .arch .ctx-seg-t, .arch .flow-label { display: none; }
+  .arch .comp .ko { font-size: 17px; }
+}

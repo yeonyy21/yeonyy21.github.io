@@ -1,0 +1,70 @@
+{{- define "main" }}
+{{- $r := hugo.Data.radar | default dict -}}
+{{- $papers := $r.papers | default slice -}}
+{{- $catKo := $r.categories | default dict -}}
+<div class="wide radar-page">
+  <section class="page-hero" style="--accent: var(--c-attn)">
+    <div class="eyebrow">RESEARCH RADAR · 매일 자동 수집</div>
+    <h1>오늘의 <span class="grad">AI 보안</span> 논문</h1>
+    <p class="lead">
+      매일 오전 9시(KST)에 GitHub Actions가 arXiv의 cs.CR · cs.LG · cs.CL · cs.AI에서 LLM 보안 논문을 모읍니다.
+      모은 논문은 <b>공격 유형</b>과 <b>노리는 모델 부위</b>로 자동 분류해 보여 줍니다.
+      마음에 드는 논문이 있으면 <b>노트 만들기</b> 명령을 복사해서 local에서 실행하세요.
+    </p>
+    <div class="hero-stats">
+      <div><b>{{ len $papers }}</b><span>수집된 논문</span></div>
+      <div><b class="mono" style="font-size:20px">{{ with $r.updated }}{{ time.Format "2006-01-02 15:04" (time .) }}{{ else }}—{{ end }}</b><span>마지막 갱신 (UTC)</span></div>
+    </div>
+  </section>
+
+  {{- if $papers }}
+  <section class="grid c2 radar-viz">
+    <div class="card">
+      <div class="eyebrow">WHAT · 무슨 공격이 뜨고 있나</div>
+      <div id="radar-chart" class="radar-chart"></div>
+    </div>
+    <div class="card">
+      <div class="eyebrow">WHERE · 모델의 어디가 주목받나</div>
+      {{ partial "arch-diagram.html" (dict "mode" "heat" "id" "radar-arch") }}
+      <p class="muted mono small">색이 진할수록 최근 논문이 많이 다룬 부위. 클릭하면 해당 부위로 필터링합니다.</p>
+    </div>
+  </section>
+
+  <div class="filters card" id="radar-filters">
+    <div class="f-row"><span class="f-label">유형</span><div class="chips" id="radar-cats"></div></div>
+    <div class="f-row"><span class="f-label">부위</span><div class="chips" id="radar-targets"></div></div>
+    <div class="f-row"><span class="f-label">검색</span><input class="input" id="radar-q" type="search" placeholder="제목·초록 검색 (예: KV cache, agent, watermark)"><button class="chip" id="radar-reset">초기화</button><span class="muted mono" id="radar-count"></span></div>
+  </div>
+
+  <section id="radar-list" class="radar-list">
+    {{- $prev := "" -}}
+    {{- range $papers }}
+      {{- $d := substr .published 0 10 -}}
+      {{- if ne $d $prev }}{{ if ne $prev "" }}</div>{{ end }}<h3 class="radar-day mono">{{ $d }}</h3><div class="radar-day-items">{{ $prev = $d }}{{ end }}
+      <article class="radar-item card" data-cats="{{ delimit .cats " " }}" data-targets="{{ delimit .targets " " }}">
+        <div class="ri-top">
+          <div class="chips">
+            {{- range .cats }}<span class="chip rc rc-{{ . }}">{{ index $catKo . | default . }}</span>{{ end }}
+            {{- partial "comp-chips.html" .targets }}
+          </div>
+          <span class="mono muted">{{ .primary }}</span>
+        </div>
+        <h4><a href="https://arxiv.org/abs/{{ .id }}" target="_blank" rel="noopener">{{ .title }}</a></h4>
+        <p class="ri-authors muted">{{ delimit (first 5 .authors) ", " }}{{ if gt (len .authors) 5 }} 외 {{ sub (len .authors) 5 }}명{{ end }}</p>
+        <details><summary>초록 보기</summary><p>{{ .summary }}</p></details>
+        <div class="ri-actions">
+          <a class="chip" href="https://arxiv.org/pdf/{{ .id }}" target="_blank" rel="noopener">⬇ PDF</a>
+          <button class="chip copy-cmd" data-cmd="python scripts/new_paper.py {{ .id }}">📝 노트 만들기 명령 복사</button>
+        </div>
+      </article>
+    {{- end }}
+    {{- if $papers }}</div>{{ end }}
+  </section>
+  {{- $slim := slice -}}{{- range $papers }}{{ $slim = $slim | append (dict "c" .cats "t" .targets) }}{{ end -}}
+  <script id="radar-data" type="application/json">{{ dict "papers" $slim "categories" $catKo "components" hugo.Data.components | jsonify | safeJS }}</script>
+  <script src="{{ "js/radar.js" | relURL }}" defer></script>
+  {{- else }}
+  <div class="card"><p>아직 수집된 데이터가 없어요. <code>python scripts/fetch_radar.py</code>를 실행하세요.</p></div>
+  {{- end }}
+</div>
+{{- end }}

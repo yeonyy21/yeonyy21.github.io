@@ -1,0 +1,12 @@
+{{- $targets := split (.Get "target" | default "") "," -}}
+<div class="threat">
+  <div class="threat-h"><span class="eyebrow" style="--accent: var(--c-attack)">THREAT MODEL</span><span class="muted">위협 모델</span></div>
+  <div class="threat-grid">
+    <div><b>🎯 목표</b><p>{{ .Get "goal" | .Page.RenderString }}</p></div>
+    <div><b>🧠 지식</b><p>{{ .Get "knowledge" | .Page.RenderString }}</p></div>
+    <div><b>🛠 능력</b><p>{{ .Get "capability" | .Page.RenderString }}</p></div>
+    <div><b>🧩 노리는 부위</b><p class="chips">
+      {{- range $targets }}{{ $t := trim . " " }}{{ range first 1 (where hugo.Data.components "id" $t) }}<a class="chip dot g-{{ .group }}" href="{{ printf "/atlas/#%s" .id | relURL }}">{{ .ko }}</a>{{ end }}{{ end -}}
+    </p></div>
+  </div>
+</div>
