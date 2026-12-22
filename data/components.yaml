@@ -131,7 +131,7 @@
   w: 186
   h: 62
   page: /foundations/moe/
-  desc: token마다 상위 k개 expert(expert)만 골라 FFN을 실행하는 희소(sparse) 구조.
+  desc: token마다 상위 k개 expert만 골라 FFN을 실행하는 희소(sparse) 구조.
   surface: routing은 batch 안의 다른 요청과 용량(capacity)을 공유할 수 있다. 그러면 남의 token이 내 routing을 바꾸고, 그 차이가 출력으로 새어 나온다. routing 결정 자체도 정보다.
 
 - id: residual
