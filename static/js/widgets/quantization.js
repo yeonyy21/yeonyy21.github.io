@@ -1,13 +1,13 @@
 // quantization: 격자에 스냅되는 weight + 같은 quantization 값 안에 숨는 공격(Exploiting LLM Quantization의 아이디어)
 W.register("quantization", (host) => {
-  W.head(host, "quantization — 연속값을 격자에 맞추기", "absmax 대칭 quantization · 실제 계산");
+  W.head(host, "숫자를 격자에 맞추기", "absmax 대칭 quantization · 실제 계산");
   const C = W.colors();
   let bits = 4, attack = false, shift = 0;
   const r = W.rng(3);
   const w = Array.from({ length: 48 }, () => W.gauss(r) * 0.45);
   const ctl = W.controls(host);
   W.slider(ctl, { label: "비트 수", min: 2, max: 8, value: bits, fmt: (v) => `INT${v}`, on: (v) => { bits = v; draw(); } });
-  W.button(ctl, "⚔ 공격 구간 보기", (b) => { attack = !attack; b.classList.toggle("on", attack); draw(); }, "danger");
+  W.button(ctl, "공격 구간 보기", (b) => { attack = !attack; b.classList.toggle("on", attack); draw(); }, "danger");
   W.slider(ctl, { label: "FP weight 이동 (구간 내)", min: -0.49, max: 0.49, step: 0.01, value: 0, fmt: (v) => v.toFixed(2) + "Δ", on: (v) => { shift = v; draw(); } });
   const stage = host.appendChild(W.h("div"));
   const out = host.appendChild(W.h("div", { class: "w-out" }));

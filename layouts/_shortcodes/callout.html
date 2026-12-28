@@ -1,7 +1,6 @@
 {{- $type := .Get "type" | default "note" -}}
-{{- $icons := dict "insight" "💡" "warning" "⚠️" "question" "❓" "defense" "🛡️" "attack" "⚔️" "note" "📌" "code" "⌨️" "math" "∑" -}}
-{{- $labels := dict "insight" "핵심 통찰" "warning" "주의" "question" "생각해 볼 질문" "defense" "방어 관점" "attack" "공격 관점" "note" "노트" "code" "코드 포인트" "math" "수식 직관" -}}
+{{- $labels := dict "insight" "알아 두면 좋은 점" "warning" "주의할 점" "question" "생각해 볼 질문" "defense" "방어하는 쪽에서는" "attack" "공격하는 쪽에서는" "note" "참고" "code" "코드에서 볼 곳" "math" "수식 읽는 법" -}}
 <aside class="callout callout-{{ $type }}">
-  <div class="callout-h"><span class="callout-i">{{ index $icons $type }}</span>{{ .Get "title" | default (index $labels $type) }}</div>
+  <div class="callout-h">{{ .Get "title" | default (index $labels $type) }}</div>
   <div class="callout-b">{{ .Inner | .Page.RenderString (dict "display" "block") }}</div>
 </aside>

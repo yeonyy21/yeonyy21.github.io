@@ -1,4 +1,4 @@
 ---
-title: "레이더"
-description: "매일 자동 수집되는 최신 AI 보안 arXiv 논문"
+title: "새 논문"
+description: "arXiv에 올라온 AI 보안 논문을 매일 모읍니다"
 ---

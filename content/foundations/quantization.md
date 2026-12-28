@@ -1,7 +1,7 @@
 ---
-title: "Quantization — FP8, INT4에서 MXFP4, NVFP4까지"
+title: "Quantization, 숫자를 짧게 적어 모델 줄이기"
 linkTitle: "Quantization"
-description: "Weight를 4 bit로 줄여도 모델이 멀쩡한 이유와 망가지는 이유. outlier 문제, PTQ와 QAT, 최신 FP4 format을 손으로 계산해 봅니다."
+description: "weight를 4비트로 줄여도 모델이 멀쩡한 이유와 망가지는 이유를 손으로 계산합니다. 압축할 때만 깨어나는 backdoor 이야기도 있습니다."
 weight: 61
 stage: 6
 icon: "🔢"
@@ -20,26 +20,24 @@ refs:
     - { repo: "deepseek-ai/DeepSeek-V3", ref: "9b4e9788e4a3a731f7567338ed15d3ec549ce03b", path: "inference/model.py", line: 396, fn: "MLA", what: "FP8로 저장된 weight를 `weight_dequant`로 되돌려 쓰는 부분이 들어 있습니다." }
 ---
 
-**Quantization은 weight와 activation을 더 적은 bit로 표현하는 기술입니다.** BF16을 4 bit로 줄이면 모델 크기가 4분의 1이 되고, decode 속도는 이론상 4배 가까이 빨라집니다. [GPU 구조](/foundations/gpu-architecture/)에서 봤듯이 decode의 병목이 "읽는 양"이기 때문입니다. 이제는 배포할 때만 쓰는 압축이 아니라, **처음부터 4 bit로 배포되는 모델**이 나오고 있습니다.
+노트북에서 큰 모델을 돌려 본 적이 있다면 Q4라는 이름이 붙은 파일을 받았을 겁니다. weight 하나를 4 bit로 줄인 모델입니다. 16 bit에서 4 bit로 줄이면 용량이 4분의 1이 되고, 글 쓰는 속도도 이론상 4배 가까이 빨라집니다. [GPU 구조](/foundations/gpu-architecture/)에서 봤듯이 속도를 정하는 것이 읽는 양이기 때문입니다.
 
-## 1. 쉬운 비유: 가격표 반올림
+예전에는 다 만든 모델을 배포할 때 줄였지만, 요즘은 회사가 처음부터 4 bit로 내놓기도 합니다.
 
-{{< analogy title="만 원짜리만 있는 가게" >}}
-물건값을 전부 만 원 단위로 반올림한다고 합시다. 12만 원짜리와 13만 원짜리는 문제없습니다. 그런데 가게에 **3억 원짜리 물건 하나**가 들어와서, 가격표 칸 수를 맞추려고 단위를 1천만 원으로 바꾸면 어떻게 될까요? 나머지 물건은 전부 **0원**이 됩니다.
+## 가격표를 반올림하다 생기는 일
 
-이 "3억 원짜리 하나"가 quantization의 가장 큰 적, **outlier**입니다.
-{{< /analogy >}}
+물건값을 모두 만 원 단위로 반올림한다고 합시다. 12만 원과 13만 원은 구별됩니다. 그런데 3억 원짜리 물건 하나가 들어와서 단위를 1천만 원으로 바꾸면 나머지는 모두 0원이 됩니다. 유난히 큰 값 하나가 나머지를 망치는 이 문제가 quantization의 가장 큰 골칫거리입니다. 이런 값을 outlier라고 부릅니다.
 
-## 2. 기본 원리: 격자에 맞추기
+식으로 쓰면 이렇습니다.
 
 {{< eq tex="q = \mathrm{round}\!\left(\frac{x}{s}\right), \qquad \hat{x} = s\cdot q, \qquad s = \frac{\max|x|}{2^{b-1}-1}" >}}
-s | **scale**. 격자 한 칸의 크기입니다.
+s | scale. 격자 한 칸의 크기입니다.
 q | 저장하는 작은 정수. INT4라면 −7부터 7까지입니다.
 \hat{x} | 되돌린 값. x와의 차이가 quantization error입니다.
 b | bit 수.
 {{< /eq >}}
 
-`x = [0.11, −0.52, 0.9, 2.3]`을 INT4로 바꿔 보겠습니다. s = 2.3 / 7 = 0.329입니다.
+`x = [0.11, −0.52, 0.9, 2.3]`을 4 bit 정수로 바꿔 보겠습니다. 한 칸의 크기 s는 2.3 / 7 = 0.329입니다.
 
 | 원래 값 | 정수 q | 되돌린 값 |
 |---|---|---|
@@ -48,23 +46,21 @@ b | bit 수.
 | 0.9 | 3 | 0.986 |
 | 2.3 | 7 | 2.3 |
 
-거칠지만 쓸 만합니다. 이제 여기에 **40**이라는 값을 하나 추가하면 s = 5.71이 되고, 나머지 넷은 전부 **0**이 됩니다. 숫자 하나가 이웃 전부를 지웠습니다.
+거칠지만 쓸 만합니다. 여기에 40을 하나 넣으면 s가 5.71로 커지고 앞의 네 숫자는 모두 0이 됩니다.
 
 {{< widget name="quantization" >}}
 
-## 3. Outlier와 싸우는 세 가지 방법
+## 큰 값 하나에 휘둘리지 않으려면
 
-**① Scale을 여러 개 쓰기.** 행렬 전체에 s 하나를 쓰는 대신, 행마다 또는 **몇십 개씩 묶은 block마다** s를 따로 둡니다. outlier의 피해가 자기 block 안으로 제한됩니다. 최신 FP4 format의 핵심입니다.
+먼저 단위를 여러 개 쓰는 방법이 있습니다. 행렬 전체에 하나를 쓰지 않고 몇십 개씩 묶어 묶음마다 따로 둡니다. 큰 값의 피해가 자기 묶음 안에서 끝납니다.
 
-**② 똑똑하게 반올림하기.** 학습이 끝난 모델을 줄이는 방법(PTQ, Post-Training Quantization)입니다.
-- **GPTQ**: weight 하나를 반올림해서 생긴 오차를, 아직 처리하지 않은 다른 weight를 살짝 바꿔 상쇄합니다.
-- **AWQ**: activation이 큰 channel이 결과를 좌우하므로, 그 channel만 미리 키워 두어 상대적으로 정밀하게 저장합니다.
+반올림을 영리하게 하는 방법도 있습니다. GPTQ는 weight 하나를 반올림해서 생긴 오차를 아직 처리하지 않은 다른 weight로 메웁니다. AWQ는 결과에 영향이 큰 channel을 미리 키워 두어 더 정밀하게 저장합니다. 둘 다 학습이 끝난 모델에 쓰는 방법(PTQ)입니다.
 
-**③ 처음부터 알고 학습하기 (QAT, Quantization-Aware Training).** 학습 중에 일부러 반올림한 weight로 계산해서, 모델이 거친 격자에 적응하게 합니다. DeepSeek-V4는 post-training 단계에서 FP4 QAT를 거쳤다고 밝힙니다.
+아예 학습할 때부터 반올림한 숫자로 계산하기도 합니다(QAT). 모델이 거친 숫자에 익숙해집니다. DeepSeek-V4가 post-training에서 이렇게 했습니다.
 
-## 4. FP4: 숫자가 16개뿐인 세계
+## 숫자가 16개뿐인 FP4
 
-4 bit로 만들 수 있는 값은 16개뿐입니다. FP4(E2M1)는 이렇게 배치합니다.
+4 bit로 적을 수 있는 값은 16가지입니다. FP4(E2M1)는 이렇게 놓았습니다.
 
 {{< diagram caption="FP4(E2M1)로 표현할 수 있는 모든 양수. 음수는 대칭입니다. 0 근처는 촘촘하고 멀수록 성깁니다." >}}<svg viewBox="0 0 720 110" role="img" aria-label="FP4가 표현하는 값">
 <path d="M40 50H690" style="stroke:var(--border);stroke-width:2"/>
@@ -72,16 +68,16 @@ b | bit 수.
 <g style="fill:var(--primary);font-size:14px;font-weight:700;text-anchor:middle"><text x="40" y="82">0</text><text x="94" y="82">0.5</text><text x="148" y="82">1</text><text x="202" y="82">1.5</text><text x="256" y="82">2</text><text x="364" y="82">3</text><text x="472" y="82">4</text><text x="684" y="82">6</text></g>
 <text x="150" y="26" style="fill:var(--secondary);font-size:12.5px;text-anchor:middle">간격 0.5</text><text x="364" y="26" style="fill:var(--secondary);font-size:12.5px;text-anchor:middle">간격 1</text><text x="580" y="26" style="fill:var(--secondary);font-size:12.5px;text-anchor:middle">간격 2</text></svg>{{< /diagram >}}
 
-이것만으로는 표현 범위가 너무 좁습니다. 그래서 block마다 scale을 하나씩 붙입니다.
+이것만으로는 범위가 너무 좁아서 묶음마다 단위를 하나씩 붙입니다.
 
 | format | block 크기 | block의 scale | 값 하나당 평균 bit |
 |---|---|---|---|
-| **MXFP4** | 32개 | 8 bit, 2의 거듭제곱만 가능 | 4.25 |
-| **NVFP4** | 16개 | FP8, 더 세밀함 | 4.5 |
+| MXFP4 | 32개 | 8 bit, 2의 거듭제곱만 가능 | 4.25 |
+| NVFP4 | 16개 | FP8, 더 세밀함 | 4.5 |
 
-앞의 `[0.11, −0.52, 0.9, 2.3]`에 scale 0.5를 쓰면 `[0, −0.5, 1.0, 2.0]`이 됩니다. bit 수는 같아도 INT4와 다른 오차 모양이 나옵니다.
+앞의 네 숫자에 단위 0.5를 쓰면 `[0, −0.5, 1.0, 2.0]`이 됩니다. bit 수는 같아도 INT4와 오차의 모양이 다릅니다.
 
-## 5. 2026년 모델에서는
+## 회사들이 고른 형식
 
 | 모델 | 배포 형식 |
 |---|---|
@@ -90,15 +86,13 @@ b | bit 수.
 | DeepSeek-V4 | expert는 FP4, 나머지는 FP8 |
 | Kimi K3 | MXFP4 |
 
-1.6T parameter인 DeepSeek-V4-Pro를 BF16으로 저장하면 3.2 TB이지만, 4 bit대로 줄이면 1 TB 아래로 내려옵니다. MoE와 FP4는 잘 어울립니다. expert는 전체 용량의 대부분을 차지하지만 한 번에 조금만 쓰이므로, **용량을 줄이는 이득이 가장 큰 곳**입니다.
+DeepSeek-V4-Pro를 BF16으로 저장하면 3.2 TB지만 4 bit대로 줄이면 1 TB 아래로 내려옵니다. MoE와 특히 잘 맞습니다. expert가 용량의 대부분을 차지하면서도 한 번에 조금만 쓰이기 때문입니다. normalization이나 router처럼 작고 민감한 부분은 정밀하게 남겨 둡니다.
 
-normalization, router, output head처럼 작고 민감한 부분은 높은 정밀도로 남겨 둡니다.
+## 줄이는 순간 깨어나는 backdoor
 
-{{< callout type="attack" title="압축하는 순간 깨어나는 backdoor" >}}
-[Exploiting LLM Quantization](https://arxiv.org/abs/2405.18137)은 무서운 시나리오를 보여줍니다. 공격자가 **원래 정밀도에서는 멀쩡하지만 INT8이나 4 bit로 줄이면 악성으로 변하는** 모델을 만들어 올립니다. 검사하는 사람은 원본을 확인하고 안심하지만, 사용자는 quantize해서 돌립니다.
+[Exploiting LLM Quantization](https://arxiv.org/abs/2405.18137) 연구는 원래 상태에서는 멀쩡하다가 8 bit나 4 bit로 줄이면 악성으로 변하는 모델을 만들어 보였습니다. 검사하는 사람은 원본을 확인하고 안심하지만, 사용자는 줄여서 돌립니다.
 
-교훈은 분명합니다. 안전성 평가는 **실제로 배포할 형식 그대로** 해야 합니다.
-{{< /callout >}}
+안전성 평가는 실제로 배포할 형식으로 해야 한다는 뜻입니다. 남이 줄여서 올린 파일을 받을 때도 마찬가지입니다.
 
 ```python
 import numpy as np
@@ -108,7 +102,4 @@ print(int4(x).round(3))                    # [ 0.    -0.657  0.986  2.3  ]
 print(int4(np.append(x, 40.)).round(3))    # 앞의 네 값이 모두 0, 마지막만 40
 ```
 
-## 정리: 다음에 볼 것
-
-- 줄어든 모델을 여러 사람에게 서비스하기: [Inference Serving](/foundations/inference-serving/)
-- 4 bit 모델을 fine-tuning하기: [LoRA · QLoRA](/foundations/peft-lora/)
+4 bit 모델을 내 데이터로 더 가르치는 방법은 [LoRA와 QLoRA](/foundations/peft-lora/)에서 다룹니다.

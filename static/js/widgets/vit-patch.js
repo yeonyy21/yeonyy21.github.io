@@ -1,6 +1,6 @@
 // ViT patch — 이미지를 patch로 자르고 한 줄로 세우기 + pixel 유사도
 W.register("vit-patch", (host) => {
-  W.head(host, "이미지를 단어처럼 — patch로 자르기", "patch를 클릭해 보세요");
+  W.head(host, "이미지를 조각으로 자르기", "patch를 클릭해 보세요");
   const N = 224; let ps = 32, sel = null;
   const ctl = W.controls(host);
   W.select(ctl, { label: "patch 크기", value: "32", options: ["56", "32", "16", "14", "8"].map((v) => ({ v, t: `${v} × ${v}` })), on: (v) => { ps = +v; sel = null; feats(); draw(); } });

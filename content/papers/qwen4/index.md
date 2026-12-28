@@ -1,6 +1,8 @@
 ---
 title: "Qwen4-35B-A3B Model Card & Reference Implementation"
-title_ko: "Qwen4 해부 — config 한 장으로 최신 모델 읽기"
+title_ko: "Qwen4 해부, 설정 파일 한 장으로 최신 모델 읽기"
+nav: "Qwen4"
+group: model
 date: 2026-12-22
 kind: theory
 field: "Attention · Architecture"
@@ -16,8 +18,8 @@ contribution: "Linear attention과 sparse attention을 3:1로 섞고, 200억 개
 models: [qwen4-35b-a3b]
 foundations: [linear-attention, efficient-attention, moe, tokenizer-embedding, residual-norm, mtl-mtp]
 concepts: [attention, moe, embedding, mtp, kv-cache]
-description: "논문이 아니라 model card와 transformers 구현을 읽는 연습입니다. Qwen4-35B-A3B의 config에서 parameter 수와 KV cache를 직접 계산합니다."
-tldr: "Qwen4-35B-A3B의 구조를 **공개된 model card와 코드만으로** 재구성합니다. 40 layer가 '기억하는 layer 3개 + 골라 보는 layer 1개'의 반복이고, 이름의 35B 바깥에 **20B짜리 n-gram 사전**이 따로 있습니다. 각 숫자가 어디서 나왔는지 직접 계산해 봅니다."
+description: "Qwen4-35B-A3B의 model card와 공개 코드를 읽으며 parameter 수와 KV cache를 직접 계산합니다. layer 배치, n-gram 사전, 네 갈래 residual을 하나씩 봅니다."
+tldr: "40 layer가 기억하는 layer 셋과 골라 보는 layer 하나의 반복입니다. 이름의 35B 바깥에 20B짜리 n-gram 사전이 따로 있습니다. 숫자가 어디서 나왔는지 직접 계산해 봅니다."
 links:
   - { name: "Model card", url: "https://huggingface.co/Qwen/Qwen4-35B-A3B" }
   - { name: "transformers 구현", url: "https://github.com/huggingface/transformers/tree/d21dedb0b9e270a24da1f0df4cc169510b54dd8d/src/transformers/models/qwen4_moe" }
@@ -35,24 +37,11 @@ code:
 tags: [architecture, qwen, linear-attention, sparse-attention, moe]
 ---
 
-{{< pass >}}
+최신 모델을 이해하려고 꼭 논문을 기다릴 필요는 없습니다. weight가 공개된 모델이라면 설정 파일과 코드에 구조가 다 적혀 있습니다. 이 글은 Qwen4-35B-A3B로 그 읽는 방법을 연습합니다.
 
-{{< callout type="note" title="이 노트는 조금 다릅니다" >}}
-이 글을 쓰는 시점(2026-12-22)에 제가 참고한 자료는 논문이 아니라 **공식 model card와 transformers의 코드**입니다. 그래서 "왜 이렇게 설계했는가"에 대한 설명은 저자의 말이 아니라 다른 논문들에 비추어 본 해석이며, 그런 부분은 따로 표시했습니다.
-{{< /callout >}}
+2026년 12월 22일에 공개돼 있던 공식 model card와 transformers 코드만 보고 썼습니다. 왜 이렇게 만들었는지에 대한 설명은 저자의 말이 아니라 다른 논문에 비추어 본 해석이고, 그런 곳은 따로 표시했습니다.
 
-## 세 줄 요약
-{{< tldr >}}
-1. **구조**: 40 layer = 10 × (Gated DeltaNet 3개 + Qwen Sparse Attention 1개). 모든 layer에 MoE가 붙는다.
-2. **새로운 부품**: 2-gram과 3-gram을 통째로 저장한 **20B n-gram embedding**, 4갈래 **gated residual**, 2B MTP module.
-3. **효과**: 전체 35B 중 3B만 활성화하고, 1,048,576 token을 기본으로 지원한다.
-{{< /tldr >}}
-
-## 이 모델 이전에는
-
-최신 모델을 이해하려면 꼭 논문을 기다려야 할까요? 공개 weight 모델은 **config와 코드가 곧 논문의 Section 2**입니다. 오히려 논문보다 정확합니다. 이 노트는 그 읽는 방법을 연습합니다.
-
-## 핵심 아이디어: layer 하나의 지도
+## 반복되는 네 layer
 
 {{< diagram caption="Qwen4-35B-A3B의 반복 단위. model card의 Hidden Layout을 바탕으로 새로 그렸습니다." >}}<svg viewBox="0 0 720 250" role="img" aria-label="Qwen4 layer 구성">
 <g style="font-size:13px;font-weight:700;text-anchor:middle"><g style="fill:var(--c-defense)"><rect x="20" y="60" width="140" height="52" rx="9" opacity=".24" style="stroke:var(--c-defense)"/><rect x="190" y="60" width="140" height="52" rx="9" opacity=".24" style="stroke:var(--c-defense)"/><rect x="360" y="60" width="140" height="52" rx="9" opacity=".24" style="stroke:var(--c-defense)"/></g><rect x="530" y="60" width="170" height="52" rx="9" style="fill:var(--c-attn);opacity:.3;stroke:var(--c-attn)"/>
@@ -61,63 +50,65 @@ tags: [architecture, qwen, linear-attention, sparse-attention, moe]
 <path d="M20 34H700" style="stroke:var(--border);stroke-width:2"/><text x="360" y="24" text-anchor="middle" style="fill:var(--secondary);font-size:13px">이 묶음을 10번 반복 = 40 layer</text>
 <g style="fill:var(--secondary);font-size:12.5px;text-anchor:middle"><text x="260" y="196">지금까지의 흐름을 고정된 크기로 기억</text><text x="260" y="215">길이가 늘어도 메모리가 그대로</text><text x="615" y="196">정확한 원문을 다시 확인</text><text x="615" y="215">최대 2,048 token만 골라 봄</text></g></svg>{{< /diagram >}}
 
-[Gated DeltaNet](/papers/gated-deltanet/) 논문에서 "섞으면 더 좋다"고 했던 결론이 그대로 구현되어 있습니다. linear attention은 싸지만 정확한 원문을 잃고, sparse attention이 그 약점을 메웁니다.
+40 layer는 이 네 칸짜리 묶음을 열 번 되풀이합니다. 앞의 셋은 [Gated DeltaNet](/papers/gated-deltanet/)이고 마지막 하나는 sparse attention입니다. 싸지만 원문을 정확히 기억하지 못하는 layer를 여러 개 두고, 원문을 다시 찾아보는 layer를 가끔 끼웠습니다.
 
-## 방법 — config 따라 읽기
+## 35B는 어디에 있나
 
-### ① 35B는 어디에 있나
-
-이름의 숫자를 직접 확인해 보겠습니다. expert 하나는 SwiGLU이므로 3 × 2048 × 512 = 3,145,728개입니다.
+expert 하나는 3 × 2048 × 512 = 3,145,728개의 숫자로 이루어집니다.
 
 | 부품 | 계산 | 크기 |
 |---|---|---|
-| Routed expert 전체 | 3.15M × 256 × 40 | **32.2B** |
+| Routed expert 전체 | 3.15M × 256 × 40 | 32.2B |
 | 활성 expert (8 + shared 1) | 3.15M × 9 × 40 | 1.13B |
-| N-gram embedding (별도) | 16 × 약 1,000만 × 128 | **20.5B** |
+| N-gram embedding (별도) | 16 × 약 1,000만 × 128 | 20.5B |
 | MTP module (별도) | model card | 2B |
 
-35B의 대부분은 expert입니다. token 하나를 처리할 때는 그중 극히 일부만 움직입니다.
+35B의 대부분은 expert이고 단어 하나를 처리할 때는 그중 아주 일부만 움직입니다. 이름의 A3B가 활성 parameter 3B라는 뜻입니다.
 
-### ② Gated DeltaNet 30 layer
+## Gated DeltaNet 30 layer
 
-value head는 32개, query와 key head는 16개입니다. key 하나가 value 두 개를 맡습니다. 기억의 크기는 layer마다 32 × 128 × 128로 **고정**입니다. 100 token이든 100만 token이든 같습니다.
+value head는 32개, query와 key head는 16개라 key 하나가 value 두 개를 맡습니다. 기억의 크기는 layer마다 32 × 128 × 128로 정해져 있습니다. 100 token을 읽든 100만 token을 읽든 같습니다.
 
-### ③ Qwen Sparse Attention 10 layer
+## Sparse attention 10 layer
 
-1. indexer가 과거의 token을 **4개씩 묶은 block**마다 점수를 매깁니다. query head 4개, key head 1개의 아주 작은 MQA입니다.
-2. 점수가 높은 **512개 block**(= 2,048 token)만 고릅니다.
-3. 고른 token에 대해서만 진짜 attention을 합니다.
+작은 indexer가 지나간 단어를 4개씩 묶어 묶음마다 점수를 매깁니다. 점수가 높은 512개 묶음, 즉 2,048 token만 골라 진짜 attention을 합니다.
 
-DeepSeek-V4의 CSA와 닮았지만 중요한 차이가 있습니다. CSA는 압축된 **요약**을 보고, Qwen은 block으로 고르되 **원래 token**을 봅니다.
+DeepSeek-V4의 CSA와 닮았지만 하나가 다릅니다. CSA는 압축한 요약을 보고, Qwen4는 묶음으로 고른 뒤 원래 단어를 봅니다. 정확한 대신 KV cache는 줄지 않습니다.
 
-### ④ N-gram embedding: 계산하지 않는 지식
+## 계산하지 않는 지식, n-gram embedding
 
-"대한"과 "민국"이 이어지면 "대한민국"입니다. 보통은 앞쪽 layer들이 계산으로 이 조합을 알아냅니다. Qwen4는 두세 단어 묶음마다 vector를 **미리 저장**해 두고 찾아서 더합니다.
+대한 다음에 민국이 오면 대한민국입니다. 보통은 앞쪽 layer들이 계산으로 이런 조합을 알아냅니다. Qwen4는 두세 단어 묶음마다 숫자 묶음을 미리 저장해 두고 찾아서 더합니다.
 
-가능한 3-gram은 너무 많으므로 [hash](/foundations/tokenizer-embedding/)로 약 1,000만 칸에 나눠 담습니다. 서로 다른 묶음이 같은 칸에 들어갈 수 있지만, **크기가 다른 16개의 표**를 함께 쓰기 때문에 모두 겹칠 가능성은 거의 없습니다. model card는 이 부품이 추가 계산이나 GPU 메모리 없이 품질을 높인다고 설명합니다. 표 찾기는 느린 메모리에 두어도 되기 때문으로 해석할 수 있습니다.
+세 단어 조합은 너무 많아서 [hash](/foundations/tokenizer-embedding/)로 약 1,000만 칸에 나눠 담습니다. 서로 다른 조합이 같은 칸에 들어가기도 하지만, 크기가 다른 표 16개를 함께 쓰기 때문에 모두 겹치는 일은 거의 없습니다. model card는 추가 계산이나 GPU 메모리 없이 품질을 높인다고 설명합니다. 표를 찾는 일은 느린 메모리에 두어도 되기 때문으로 보입니다(해석).
 
-### ⑤ Gated residual
+## 네 갈래 residual
 
-[mHC](/papers/deepseek-v4/)처럼 residual을 4갈래로 두지만 갈래끼리 섞는 행렬은 없습니다. 각 갈래를 얼마나 읽고 쓸지 정하는 gate만 있습니다. 섞지 않으니 폭발할 걱정도 줄어듭니다(해석).
+[DeepSeek-V4](/papers/deepseek-v4/)처럼 residual을 네 갈래로 두지만 갈래끼리 섞는 행렬은 없습니다. 각 갈래를 얼마나 읽고 쓸지 정하는 gate만 있습니다. 섞지 않으니 숫자가 폭발할 걱정이 줄어듭니다(해석).
 
-## 실험 결과: KV cache 계산하기
+## KV cache 계산해 보기
 
-model card의 벤치마크 점수는 그림으로만 제공되므로 여기서는 옮기지 않습니다. 대신 구조에서 바로 나오는 숫자를 계산해 봅니다. 1M token, BF16 기준입니다.
+model card의 성능 점수는 그림으로만 나와 있어서 옮기지 않았습니다. 대신 구조에서 바로 나오는 숫자를 계산했습니다. 1M token, BF16 기준입니다.
 
 | | 계산 | 크기 |
 |---|---|---|
-| Sparse attention 10 layer | 1,048,576 × 10 × 2(K, V) × 2 head × 256 × 2 byte | **21.5 GB** |
-| Gated DeltaNet 30 layer | 30 × 32 × 128 × 128 × 2 byte | **0.03 GB** |
+| Sparse attention 10 layer | 1,048,576 × 10 × 2(K, V) × 2 head × 256 × 2 byte | 21.5 GB |
+| Gated DeltaNet 30 layer | 30 × 32 × 128 × 128 × 2 byte | 0.03 GB |
 | 만약 40 layer 모두 일반 GQA였다면 | 첫 줄 × 4 | 85.9 GB |
 
-{{< callout type="insight" title="hybrid의 이득은 단순하다" >}}
-KV cache를 쌓는 layer가 4분의 1뿐이라 cache도 **4분의 1**입니다. DeltaNet 30 layer의 state는 전부 합쳐도 31 MB 정도로, 거의 공짜입니다. (indexer가 쓰는 작은 key와 convolution state는 뺀 값입니다.)
-{{< /callout >}}
+KV cache를 쌓는 layer가 4분의 1이라 cache도 4분의 1입니다. DeltaNet 30 layer의 기억은 모두 합쳐도 31 MB 정도입니다. indexer가 쓰는 작은 key와 convolution state는 뺀 값입니다.
+
+```python
+expert = 3 * 2048 * 512
+print(expert * 256 * 40 / 1e9, expert * 9 * 40 / 1e9)       # 32.2  1.13
+print(16 * 10_000_000 * 128 / 1e9)                          # 20.48
+n = 1_048_576
+print(n * 10 * 2 * 2 * 256 * 2 / 1e9, 30 * 32 * 128**2 * 2 / 1e9)   # 21.47  0.031
+```
 
 ## 코드로 읽기
 
 {{< codenote repo="huggingface/transformers" path="src/transformers/models/qwen4_moe/modeling_qwen4_moe.py" fn="Qwen4MoeTextDecoderLayer" line="1542" branch="d21dedb0b9e270a24da1f0df4cc169510b54dd8d" >}}
-처음 보는 모델은 **DecoderLayer의 `__init__`** 부터 읽는 것이 가장 빠릅니다. 부품 목록이 그대로 적혀 있습니다. `layer_type`에 따라 linear와 sparse 중 하나를 고르는 것도 여기서 보입니다.
+처음 보는 모델은 DecoderLayer의 `__init__` 부터 읽는 것이 가장 빠릅니다. 부품 목록이 그대로 적혀 있습니다. `layer_type`에 따라 linear와 sparse 중 하나를 고르는 것도 여기서 보입니다.
 {{< /codenote >}}
 
 ```python
@@ -129,29 +120,14 @@ else:
 self.mlp = Qwen4MoeTextSparseMoeBlock(config)
 ```
 
-gated residual이 결과를 4갈래에 나눠 쓰는 부분입니다. 갈래마다 다른 비율(`injection_weights`)로 더합니다.
+네 갈래 residual이 결과를 나눠 쓰는 부분입니다. 갈래마다 다른 비율로 더합니다.
 
 ```python
 injection = hidden_states.unsqueeze(-2) * injection_weights.unsqueeze(-1)
 hidden_states = hyper_input + injection.flatten(-2)
 ```
 
-표의 숫자를 다시 계산해 볼 수 있습니다.
-
-```python
-expert = 3 * 2048 * 512
-print(expert * 256 * 40 / 1e9, expert * 9 * 40 / 1e9)       # 32.2  1.13
-print(16 * 10_000_000 * 128 / 1e9)                          # 20.48
-n = 1_048_576
-print(n * 10 * 2 * 2 * 256 * 2 / 1e9, 30 * 32 * 128**2 * 2 / 1e9)   # 21.47  0.031
-```
-
-## 한계와 이후 연구
-
-- **Serving이 까다롭습니다.** DeltaNet의 state는 token별로 나눌 수 없어서 prefix caching과 speculative decoding에 snapshot이 필요합니다([Inference Serving](/foundations/inference-serving/)).
-- **설계 근거가 공개되지 않은 부분**이 있습니다. 왜 3:1인지, 왜 n-gram embedding을 2번째 layer에 넣었는지는 model card에 설명이 없습니다.
-
-## 2026년 모델에서의 흔적
+## 다른 모델과 나란히
 
 | | Qwen4-35B-A3B | Kimi K3 | DeepSeek-V4-Pro |
 |---|---|---|---|
@@ -159,10 +135,10 @@ print(n * 10 * 2 * 2 * 256 * 2 / 1e9, 30 * 32 * 128**2 * 2 / 1e9)   # 21.47  0.0
 | 정밀한 layer | sparse (원본 token) | full (Gated MLA) | CSA (압축 token) |
 | Residual | 4갈래, gate만 | Attention Residuals | 4갈래, mHC |
 
-세 팀이 따로 설계했는데도 "**싼 layer 여러 개 + 정밀한 layer 가끔**"이라는 같은 답에 도착했습니다.
+세 팀이 따로 설계했는데 싼 layer 여러 개에 정밀한 layer를 가끔 섞는다는 같은 답에 이르렀습니다. 12월에 나온 [Mistral 5](/papers/mistral-5/)도 비슷한 구조입니다.
 
-## 남은 질문
+공개되지 않은 부분도 있습니다. 왜 3대 1인지, 왜 n-gram embedding을 두 번째 layer에 넣었는지는 model card에 없습니다. 서비스할 때는 기억이 단어별로 나뉘지 않아서 cache를 다시 쓰기가 까다롭습니다.
 
-{{< callout type="question" title="거대한 사전은 새로운 공격 표면일까" >}}
-n-gram embedding은 특정 단어 묶음에 **직접 연결된** 기억입니다. fine-tuning한 모델을 배포하는 공격자가 드문 3-gram 하나의 칸만 바꾼다면, 나머지 동작은 전혀 변하지 않으면서 그 문구에만 반응하는 backdoor가 될 수 있을까요? [Sleeper Agents](/papers/sleeper-agents/)의 trigger를 weight 전체가 아니라 표 한 칸에 숨기는 셈입니다. 이것은 확인된 공격이 아니라 구조에서 떠올린 가설이며, 직접 실험해 볼 만한 주제입니다.
-{{< /callout >}}
+## 거대한 사전에 backdoor를 숨긴다면
+
+n-gram embedding은 특정 단어 묶음에 직접 연결된 기억입니다. fine-tuning한 모델을 배포하는 공격자가 드문 세 단어 조합 하나의 칸만 바꾼다고 해 봅시다. 다른 동작은 전혀 변하지 않으면서 그 문구에만 반응하는 backdoor가 될지도 모릅니다. [Sleeper Agents](/papers/sleeper-agents/)의 방아쇠를 표 한 칸에 숨기는 방법입니다. 확인된 공격이 아니라 구조를 보고 떠올린 가설이라서, 직접 실험해 볼 만한 주제로 남겨 둡니다.

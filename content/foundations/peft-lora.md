@@ -1,7 +1,7 @@
 ---
-title: "LoRA · QLoRA — 0.4%만 학습해서 모델 바꾸기"
-linkTitle: "LoRA · QLoRA"
-description: "큰 weight는 얼려 두고 얇은 행렬 두 개만 학습합니다. rank의 의미를 그림으로 보고, 공식 코드의 zero 초기화까지 확인합니다."
+title: "LoRA와 QLoRA, 0.4%만 학습해서 모델 바꾸기"
+linkTitle: "LoRA와 QLoRA"
+description: "원래 모델은 그대로 두고 얇은 행렬 두 개만 학습합니다. rank가 무슨 뜻인지, 왜 0에서 시작하는지, adapter를 받을 때 무엇을 조심할지 봅니다."
 weight: 72
 stage: 7
 icon: "🪶"
@@ -18,30 +18,25 @@ refs:
     - { repo: "microsoft/LoRA", ref: "c4593f060e6a368d7bb5af5273b8e42810cdef90", path: "loralib/layers.py", line: 90, fn: "Linear", what: "60줄 남짓한 공식 구현. 처음 읽을 코드로 아주 좋습니다." }
 ---
 
-**LoRA(Low-Rank Adaptation)는 원래 weight를 그대로 얼려 두고, 그 옆에 붙인 얇은 행렬 두 개만 학습하는 방법입니다.** 4096 × 4096 크기의 weight라면 학습할 숫자가 1,678만 개에서 **6만 5천 개**로, 0.39%만 남습니다. 개인용 GPU 한 장으로 큰 모델을 내 용도에 맞게 바꿀 수 있게 된 이유입니다.
+800쪽짜리 교과서에 최신 내용을 더하려고 책을 통째로 다시 인쇄할 필요는 없습니다. 고칠 곳에 포스트잇을 붙이면 됩니다. 의학용 포스트잇과 법률용 포스트잇을 따로 만들어 두고 갈아 끼워도 됩니다.
 
-## 1. 쉬운 비유: 교과서와 포스트잇
+LoRA(Low-Rank Adaptation)가 이렇게 합니다. 원래 weight는 얼려 두고 옆에 붙인 얇은 행렬 두 개만 학습합니다. 4096 × 4096 크기의 weight라면 학습할 숫자가 1,678만 개에서 6만 5천 개로 줄어듭니다. 0.39%입니다. 개인이 GPU 한 장으로 큰 모델을 고쳐 쓰게 된 것이 이 방법 덕분입니다.
 
-{{< analogy title="책을 다시 쓰지 않고 포스트잇을 붙인다" >}}
-- **Full fine-tuning** = 800쪽짜리 교과서를 통째로 다시 씁니다. 과목마다 한 권씩 필요합니다.
-- **LoRA** = 교과서는 한 권만 두고, 과목마다 **포스트잇 한 묶음**을 붙입니다. 의학용, 법률용 포스트잇을 갈아 끼우면 됩니다.
+## 얇아도 되는 이유
 
-포스트잇이 왜 이렇게 얇아도 될까요? 이미 다 아는 사람에게 새 업무를 알려줄 때는 **바뀌는 부분이 단순하기** 때문입니다.
-{{< /analogy >}}
-
-## 2. Rank: 변화는 몇 개의 방향으로 이루어질까
-
-행렬의 **rank**는 그 행렬을 만드는 데 필요한 독립적인 방향의 수입니다. LoRA 논문의 가설은 이것입니다. fine-tuning이 만드는 변화 ΔW는 크기는 거대하지만 **intrinsic rank**는 낮다. 그렇다면 처음부터 얇은 행렬 두 개의 곱으로 표현하면 됩니다.
+행렬의 rank는 그 행렬을 만드는 데 필요한 서로 다른 방향의 수입니다. 숫자가 1,600만 개여도 몇 가지 방향의 조합이라면 rank는 작습니다. LoRA 논문은 fine-tuning이 만드는 변화도 이렇다고 봤습니다. 이미 많이 아는 모델에게 새 업무를 가르칠 때는 바뀌는 방향이 몇 가지 안 된다는 생각입니다. 그렇다면 처음부터 얇은 행렬 두 개의 곱으로 적으면 됩니다.
 
 {{< eq tex="h = W_0 x + \frac{\alpha}{r}\, B A\, x, \qquad A \in \mathbb{R}^{r \times d_{\mathrm{in}}},\;\; B \in \mathbb{R}^{d_{\mathrm{out}} \times r}" >}}
-W_0 | 원래 weight. **얼려 둡니다.** gradient를 계산하지 않습니다.
+W_0 | 원래 weight. 얼려 둡니다. gradient를 계산하지 않습니다.
 A | d_in 차원을 r 차원으로 줄이는 행렬. 랜덤으로 시작합니다.
-B | r 차원을 d_out으로 되돌리는 행렬. **0으로 시작합니다.**
+B | r 차원을 d_out으로 되돌리는 행렬. 0으로 시작합니다.
 r | rank. 보통 8에서 64 사이.
 \alpha / r | 크기 조절. r을 바꿔도 learning rate를 다시 맞출 일이 줄어듭니다.
 {{< /eq >}}
 
 {{< widget name="lora" >}}
+
+rank를 바꾸면 학습할 숫자가 이만큼 달라집니다.
 
 | r | 학습할 숫자 (4096 × 4096 하나) | 비율 |
 |---|---|---|
@@ -49,12 +44,12 @@ r | rank. 보통 8에서 64 사이.
 | 8 | 65,536 | 0.39% |
 | 16 | 131,072 | 0.78% |
 
-## 3. 왜 B는 0에서 시작할까
+## B가 0에서 시작하는 이유
 
-B = 0이면 BA = 0입니다. 즉 학습을 시작하는 순간 모델은 **원본과 완전히 똑같이** 동작합니다. 잘 작동하던 모델을 랜덤한 잡음으로 망가뜨리지 않고 출발하는 것입니다. 둘 다 0으로 두면 gradient도 0이 되어 영원히 움직이지 않으므로, 하나는 랜덤이어야 합니다.
+B가 0이면 BA도 0입니다. 학습을 시작하는 순간 모델은 원본과 똑같이 움직입니다. 잘 돌아가던 모델을 아무 숫자로 흔들어 놓고 출발하지 않으려는 배려입니다. 그렇다고 A와 B를 모두 0으로 두면 gradient도 0이 되어 영원히 움직이지 않습니다. 하나는 랜덤이어야 합니다.
 
 {{< codenote repo="microsoft/LoRA" path="loralib/layers.py" fn="Linear" line="90" branch="c4593f060e6a368d7bb5af5273b8e42810cdef90" >}}
-`reset_parameters`를 보세요. 코드의 주석은 A와 B를 바꿔 적어 놓았지만, 실제 코드는 논문대로 **A가 랜덤, B가 0**입니다. 주석보다 코드를 믿어야 하는 좋은 예입니다.
+`reset_parameters`를 보세요. 코드의 주석은 A와 B를 바꿔 적어 놓았지만, 실제 코드는 논문대로 A가 랜덤, B가 0입니다. 주석보다 코드를 믿어야 하는 좋은 예입니다.
 {{< /codenote >}}
 
 ```python
@@ -64,28 +59,19 @@ nn.init.zeros_(self.lora_B)
 self.weight.data += T(self.lora_B @ self.lora_A) * self.scaling   # merge
 ```
 
-마지막 줄이 LoRA의 또 다른 장점인 **merge**입니다. 학습이 끝나면 BA를 W₀에 더해 버리면 됩니다. 구조가 원래 모델과 똑같아지므로 **추론 속도가 전혀 느려지지 않습니다**.
+마지막 줄이 merge입니다. 학습이 끝나면 BA를 원래 weight에 더해 버립니다. 구조가 처음 모델과 같아져서 속도가 조금도 느려지지 않습니다.
 
-## 4. QLoRA: 원본도 4 bit로
+## 원본까지 4 bit로 줄인 QLoRA
 
-학습할 양은 줄었지만, 얼려 둔 원본도 메모리에 있어야 합니다. 65B 모델은 BF16으로 130 GB입니다. QLoRA는 **원본을 4 bit로 quantize**하고 그 위에 LoRA를 붙입니다. 논문은 65B 모델을 **48 GB GPU 한 장**에서 fine-tuning했습니다.
+학습할 양은 줄었지만 얼려 둔 원본도 메모리에 올라가야 합니다. 65B 모델은 BF16으로 130 GB입니다. QLoRA는 원본을 4 bit로 줄이고 그 위에 LoRA를 붙입니다. 논문은 65B 모델을 48 GB GPU 한 장으로 fine-tuning했습니다.
 
-- **NF4**: weight가 정규분포에 가깝다는 점을 이용해 16개 값을 배치한 4 bit format입니다.
-- **Double quantization**: block마다 붙는 scale 값까지 다시 quantize합니다.
-- **Paged optimizer**: 메모리가 잠깐 모자라면 CPU 메모리로 옮깁니다.
+원본은 weight의 분포에 맞춰 16개 값을 배치한 NF4 형식으로 저장하고, 묶음마다 붙는 단위 값도 한 번 더 줄입니다. 메모리가 잠깐 모자라면 CPU 메모리로 옮겨 둡니다. 학습하는 A와 B는 BF16으로 남겨 두어 정밀하게 배웁니다. 4 bit로 줄이는 원리는 [Quantization](/foundations/quantization/)에 있습니다.
 
-A와 B는 BF16으로 남겨 두므로, 학습은 정밀하게 이루어집니다. [Quantization](/foundations/quantization/)에서 본 오차를 LoRA가 일부 보상하기도 합니다.
+## 가벼워서 생기는 위험
 
-## 5. 보안의 눈으로 보면
+[학습 과정](/foundations/training-pipeline/)에서 예시 10개로 안전장치가 무너진 실험을 봤습니다. weight가 공개된 모델이라면 같은 일을 개인 컴퓨터에서 LoRA로 할 수 있습니다.
 
-{{< callout type="attack" title="가벼워서 위험한 포스트잇" >}}
-- **Alignment 제거가 쉽습니다.** 공개 weight 모델이라면 누구나 GPU 한 장으로 LoRA를 붙여 거절 행동을 지울 수 있습니다. [학습 pipeline](/foundations/training-pipeline/)에서 본 "예시 10개" 실험이 개인 컴퓨터에서도 가능해진 셈입니다.
-- **Adapter 공급망.** 모델 허브에는 수많은 LoRA adapter가 올라와 있습니다. 파일이 수십 MB로 작아서 가볍게 받아 쓰지만, 그 안에 특정 문구에만 반응하는 backdoor가 있어도 겉으로는 알 수 없습니다.
-{{< /callout >}}
-
-{{< callout type="defense" title="확인할 것" >}}
-adapter도 **실행 파일처럼** 다루세요. 출처를 확인하고, 코드를 실행할 수 있는 pickle 대신 `safetensors`를 쓰고, merge한 **최종 모델**로 안전성 평가를 다시 합니다.
-{{< /callout >}}
+모델 허브에 올라온 adapter도 조심해야 합니다. 수십 MB밖에 안 돼서 가볍게 받아 쓰지만, 특정 문구에만 반응하는 backdoor가 들어 있어도 겉으로는 티가 나지 않습니다. 받을 때는 실행 파일처럼 다루세요. 올린 사람을 확인하고, 코드를 실행할 수 있는 pickle 대신 safetensors 형식을 고르고, 원본에 합친 최종 모델로 안전성 평가를 다시 해야 합니다.
 
 ```python
 import numpy as np
@@ -95,7 +81,4 @@ print(np.abs(B @ A).max())                      # 0.0 → 시작은 원본과 �
 print(A.size + B.size, (A.size + B.size) / d**2)  # 65536 0.00390625
 ```
 
-## 정리: 다음에 볼 것
-
-- 원본을 4 bit로 줄이는 원리: [Quantization](/foundations/quantization/)
-- 거절 행동은 어디에 저장되어 있을까: [Refusal Direction](/papers/refusal-direction/)
+지워지는 거절 행동이 모델 안 어디에 있는지는 [Refusal Direction](/papers/refusal-direction/)에서 볼 수 있습니다.

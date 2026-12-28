@@ -2,7 +2,7 @@
 // 규칙: t=0 데이터, t=1 noise, z_t = (1-t)x + tε, v = ε - x  (MeanFlow 논문과 같은 방향)
 W.register("flow-field", (host, opts) => {
   const mode = opts.mode || "fm";
-  const T = { fm: ["Flow matching — noise가 데이터로 흘러가는 길", "정확한 velocity field · 신경망 없음"], compare: ["Flow Matching과 MeanFlow — 한 걸음의 차이", "정확한 v와 u로 계산"], forward: ["데이터에 noise를 섞는 두 가지 길", "같은 점, 같은 noise"] }[mode];
+  const T = { fm: ["noise가 데이터로 흘러가는 길", "정확한 velocity field · 신경망 없음"], compare: ["Flow matching과 MeanFlow의 한 걸음", "정확한 v와 u로 계산"], forward: ["데이터에 noise를 섞는 두 가지 길", "같은 점, 같은 noise"] }[mode];
   W.head(host, ...T);
   const P = 300, NP = 150, FINE = 160, X = Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * 2 * Math.PI + 0.2, r = i % 2 ? 1.25 : 2.1; return [r * Math.cos(a), r * Math.sin(a)]; });
   let s = 77; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647), gs = () => Math.sqrt(-2 * Math.log(rnd() + 1e-12)) * Math.cos(6.2831853 * rnd());
@@ -25,7 +25,7 @@ W.register("flow-field", (host, opts) => {
   if (mode !== "forward") W.slider(ctl, { label: "step 수 (NFE)", min: 1, max: 30, value: n, on: (v) => { n = v; build(); draw(); } });
   sT = W.slider(ctl, { label: mode === "forward" ? "noise의 양 t" : "시각 t (1 = noise, 0 = 데이터)", min: 0, max: 1, step: 0.01, value: t, fmt: (v) => v.toFixed(2), on: (v) => { stop(); t = v; draw(); } });
   const stop = () => { cancelAnimationFrame(raf); raf = 0; };
-  W.button(ctl, "▶ 재생", () => {
+  W.button(ctl, "재생", () => {
     stop(); if (matchMedia("(prefers-reduced-motion: reduce)").matches) { t = mode === "forward" ? 1 : 0; sT.set(t); return draw(); }
     const t0 = performance.now(); const tick = (now) => { const f = Math.min(1, (now - t0) / 2600); t = mode === "forward" ? f : 1 - f; sT.set(t); draw(); if (f < 1) raf = requestAnimationFrame(tick); }; raf = requestAnimationFrame(tick);
   });

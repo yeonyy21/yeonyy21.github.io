@@ -1,7 +1,7 @@
 ---
-title: "Vision Transformer — 이미지를 16×16 단어로 읽기"
+title: "Vision Transformer, 이미지를 단어처럼 읽는 모델"
 linkTitle: "ViT"
-description: "이미지를 patch로 잘라 token처럼 다룹니다. ViT의 단순한 아이디어와 CLIP의 contrastive learning, 그리고 이미지로 하는 공격까지."
+description: "이미지를 작은 조각으로 잘라 Transformer에 넣습니다. 글과 이미지를 연결한 CLIP의 학습 방법, 눈에 안 보이는 변화로 모델을 속이는 공격까지 봅니다."
 weight: 80
 stage: 8
 icon: "🖼️"
@@ -19,23 +19,17 @@ refs:
     - { repo: "openai/CLIP", ref: "d05afc436d78f1c48dc0dbf8e5980a9d471f35f6", path: "clip/model.py", line: 206, fn: "VisionTransformer", what: "PyTorch로 된 짧은 ViT. 처음 읽기에 더 편합니다." }
 ---
 
-**Vision Transformer(ViT)는 이미지를 작은 정사각형 patch로 자르고, patch 하나를 단어 하나처럼 Transformer에 넣는 모델입니다.** 이미지 전용 장치는 거의 없습니다. 자르고, 펴고, 줄 세우면 나머지는 [Transformer Block](/foundations/transformer-block/)과 똑같습니다. 지금 나오는 multimodal 모델의 "눈"은 대부분 ViT입니다.
+그림을 퍼즐처럼 잘라 한 줄로 늘어놓았다고 해 봅시다. 조각 하나만 보면 그냥 파란색이지만 다른 조각과 비교하면 하늘인지 바다인지 알 수 있습니다. 조각끼리 비교하는 일이라면 [attention](/foundations/attention/)이 잘합니다.
 
-## 1. 쉬운 비유: 퍼즐 조각으로 그림 읽기
-
-{{< analogy title="조각마다 번호를 붙이고 서로 비교한다" >}}
-그림을 퍼즐 조각으로 나눠 뒤섞지 않고 한 줄로 늘어놓습니다. 조각 하나만 봐서는 "파란 부분"일 뿐이지만, 다른 조각들과 비교하면 "하늘"인지 "바다"인지 알 수 있습니다. 이 비교가 [attention](/foundations/attention/)입니다.
-
-조각을 한 줄로 늘어놓으면 원래 위치를 잊게 되므로, 뒷면에 **번호**를 적어 둡니다. 이것이 position embedding입니다.
-{{< /analogy >}}
+Vision Transformer(ViT)는 이 생각을 그대로 옮겼습니다. 이미지를 16 × 16 pixel 조각(patch)으로 자르고, 조각 하나를 단어 하나처럼 다룹니다. 그다음은 [Transformer block](/foundations/transformer-block/)과 똑같습니다. 이미지를 읽는 요즘 AI 모델의 눈은 대부분 ViT입니다.
 
 {{< widget name="vit-patch" >}}
 
-## 2. 224 × 224 이미지를 따라가 보자
+## 224 × 224 이미지를 따라가 보기
 
 {{< eq tex="\mathbf{z}_0 = [\mathbf{x}_{\mathrm{class}};\; \mathbf{x}^1_p\mathbf{E};\; \mathbf{x}^2_p\mathbf{E};\; \cdots;\; \mathbf{x}^N_p\mathbf{E}] + \mathbf{E}_{pos}" caption="ViT 논문 식 (1)" >}}
 \mathbf{x}^i_p | i번째 patch를 한 줄로 편 것. 16 × 16 × 3 = 768개의 숫자입니다.
-\mathbf{E} | **patch embedding**. 768개의 숫자를 D차원 vector로 바꾸는 linear layer 하나.
+\mathbf{E} | patch embedding. 768개의 숫자를 D차원 vector로 바꾸는 linear layer 하나.
 \mathbf{x}_{\mathrm{class}} | 이미지 전체를 대표할 학습 가능한 token. BERT의 [CLS]에서 가져왔습니다.
 \mathbf{E}_{pos} | 위치 정보. 처음 ViT는 위치마다 vector 하나를 학습했습니다.
 {{< /eq >}}
@@ -45,16 +39,16 @@ refs:
 | 이미지 | 224 × 224 × 3 |
 | patch로 자르기 | 196개 × 768 |
 | linear projection | 196 × 768 |
-| class token 추가 | **197** × 768 |
+| class token 추가 | 197 × 768 |
 | Transformer 12 layer | 197 × 768 |
 | class token만 꺼내 분류 | 768 → 클래스 수 |
 
-"ViT-B/**16**"의 16이 patch 크기입니다. patch를 반으로 줄이면 token은 4배, attention의 점수표는 **16배**가 됩니다.
+ViT-B/16이라는 이름의 16이 patch 크기입니다. patch의 한 변을 반으로 줄이면 조각이 4배로 늘고 attention의 점수표는 16배가 됩니다.
 
-텍스트와 다른 점이 하나 더 있습니다. **causal mask가 없습니다.** 이미지에는 앞뒤 순서가 없으므로 모든 patch가 서로를 볼 수 있습니다.
+글을 다룰 때와 다른 점이 있습니다. 글을 쓰는 모델은 뒤의 단어를 못 보게 가리지만, 이미지에는 앞뒤 순서가 없어서 모든 조각이 서로를 봅니다.
 
 {{< codenote repo="google-research/vision_transformer" path="vit_jax/models_vit.py" fn="VisionTransformer" line="211" branch="64801f1b3b367b3611cc27a3d45cc22870a36fb3" >}}
-"자르고, 펴고, linear layer를 곱한다"를 **convolution 한 번**으로 끝냅니다. kernel과 stride가 모두 patch 크기라서 겹치지 않게 한 칸씩 건너뛰며 계산합니다. 주석도 "it's the same"이라고 말합니다.
+"자르고, 펴고, linear layer를 곱한다"를 convolution 한 번으로 끝냅니다. kernel과 stride가 모두 patch 크기라서 겹치지 않게 한 칸씩 건너뛰며 계산합니다. 주석도 "it's the same"이라고 말합니다.
 {{< /codenote >}}
 
 ```python
@@ -68,15 +62,15 @@ x = nn.Conv(
         x)
 ```
 
-## 3. CNN보다 나을까: inductive bias 이야기
+## 많이 보여 주면 이긴다
 
-CNN은 "가까운 pixel끼리 관련이 있다", "고양이는 왼쪽에 있든 오른쪽에 있든 고양이다"라는 상식을 구조에 **미리 심어** 두었습니다. 이것을 **inductive bias**라고 합니다. ViT에는 거의 없습니다. 전부 데이터에서 배워야 합니다.
+이전에 이미지를 다루던 CNN에는 가까운 pixel끼리 관련이 있고, 고양이는 어디에 있든 고양이라는 상식이 구조에 들어 있습니다. ViT에는 그런 상식이 거의 없어서 데이터에서 모두 배워야 합니다.
 
-그래서 데이터가 적으면 ViT가 집니다. 하지만 수억 장으로 학습하면 역전합니다. 논문의 표현으로는 "large scale training trumps inductive bias"입니다. 상식을 심어 주는 것보다 많이 보여주는 편이 결국 낫다는, 딥러닝에서 반복되는 교훈입니다.
+데이터가 적으면 ViT가 집니다. 수억 장으로 학습하면 뒤집힙니다. 논문은 "large scale training trumps inductive bias"라고 적었습니다. 구조에 넣어 둔 상식을 inductive bias라고 하는데, 상식을 넣어 주는 것보다 많이 보여 주는 편이 낫더라는 이야기입니다.
 
-## 4. CLIP: 이미지와 글을 같은 지도 위에
+## 이미지와 글을 같은 지도에 놓기
 
-ViT만으로는 이미지와 글을 연결할 수 없습니다. **CLIP**은 인터넷의 (이미지, 설명) 4억 쌍으로 두 encoder를 함께 학습했습니다. 규칙은 간단합니다. **짝은 가깝게, 짝이 아니면 멀게.**
+ViT만으로는 이미지와 글이 이어지지 않습니다. CLIP은 인터넷에서 모은 이미지와 설명 4억 쌍으로 둘을 함께 학습시켰습니다. 진짜 짝은 가깝게, 짝이 아니면 멀게 놓는 규칙 하나면 됩니다.
 
 {{< diagram caption="CLIP의 contrastive learning. batch 안의 모든 이미지와 글을 비교하고, 대각선(진짜 짝)만 크게 만듭니다. 숫자는 예시입니다." >}}<svg viewBox="0 0 720 230" role="img" aria-label="CLIP의 유사도 행렬">
 <g style="fill:var(--secondary);font-size:13px;text-anchor:middle"><text x="330" y="28">"강아지"</text><text x="430" y="28">"비행기"</text><text x="530" y="28">"피자"</text></g>
@@ -91,11 +85,11 @@ s_{ij} | i번째 이미지와 j번째 글의 cosine similarity.
 \tau | temperature. 학습되는 값이며 0.07에서 시작합니다. 작을수록 0.9와 0.8의 차이를 크게 봅니다.
 {{< /eq >}}
 
-이렇게 배우면 **zero-shot 분류**가 공짜로 됩니다. "강아지 사진", "고양이 사진"이라는 글과 이미지를 비교해 더 가까운 쪽을 고르면 됩니다. 한 번도 분류를 배운 적이 없어도요.
+이렇게 배우면 분류를 따로 가르치지 않아도 됩니다. 강아지 사진이라는 글과 고양이 사진이라는 글을 이미지와 비교해서 더 가까운 쪽을 고르면 끝입니다.
 
-**SigLIP**은 softmax를 없애고 쌍마다 "짝이 맞나?"를 sigmoid로 따로 묻습니다. batch 전체를 비교할 필요가 없어서 학습이 간단해졌고, 요즘 multimodal 모델의 vision encoder에 자주 쓰입니다.
+뒤에 나온 SigLIP은 짝마다 맞는지 아닌지만 따로 물어보게 바꿨습니다. 전체를 한꺼번에 비교하지 않아도 돼서 학습이 간단해졌고, 요즘 모델의 눈으로 많이 쓰입니다.
 
-## 5. 2026년 모델의 눈
+## 최신 모델의 눈
 
 | 모델 | layer | hidden | patch | 합치기 |
 |---|---|---|---|---|
@@ -103,13 +97,15 @@ s_{ij} | i번째 이미지와 j번째 글의 cosine similarity.
 | Gemma 4 31B | 27 | 1152 | 16 | 3 × 3 patch → token 1개 |
 | Kimi K3 (MoonViT-V2) | 27 | 1024 | 14 | 2 × 2 patch → token 1개 |
 
-이웃한 patch를 합쳐서 언어 모델에 넘길 token 수를 줄이는 것이 공통점입니다. 그 뒤의 이야기는 [VLM](/foundations/vlm/)에서 이어집니다.
+이웃한 조각을 합쳐서 언어 모델에 넘길 token 수를 줄이는 점이 비슷합니다. Mistral 5도 patch 14에 2 × 2를 합칩니다. 언어 모델에 연결하는 이야기는 [VLM](/foundations/vlm/)에서 이어집니다.
 
-{{< callout type="attack" title="pixel은 연속값이라 더 공격하기 쉽다" >}}
-글자를 바꾸는 공격은 어렵습니다. token은 띄엄띄엄 떨어져 있어서 "조금만" 바꿀 수 없기 때문입니다([GCG](/papers/gcg/)가 그렇게 많은 계산을 쓰는 이유입니다). 하지만 pixel은 0.001씩 움직일 수 있습니다. gradient를 따라 사람 눈에 안 보일 만큼만 바꾸면 됩니다.
+## pixel은 조금씩 바꿀 수 있다
 
-Qi et al.은 이렇게 만든 **이미지 한 장**이 alignment된 모델을 무너뜨려, 최적화할 때 쓰지 않은 다른 유해 지시까지 따르게 만든다는 것을 보였습니다. 눈을 달아 준 순간 공격 표면이 연속 공간으로 넓어진 것입니다.
-{{< /callout >}}
+글을 바꿔서 모델을 속이기는 어렵습니다. 단어는 띄엄띄엄 떨어져 있어서 조금만 바꾸는 일이 불가능하기 때문입니다. [GCG](/papers/gcg/)가 엄청난 계산을 쓰는 이유도 여기에 있습니다. 반면 pixel은 0.001씩도 움직입니다. gradient를 따라 사람 눈에 띄지 않을 만큼만 바꾸면 됩니다.
+
+Qi et al.은 이렇게 만든 이미지 한 장으로 안전 학습을 받은 모델을 무너뜨렸습니다. 이미지를 만들 때 쓰지 않은 다른 유해한 요청까지 따르게 됐습니다. 모델에 눈을 달면 공격할 곳도 함께 늘어납니다.
+
+이미지를 조각으로 자르는 일은 numpy 한 줄로 됩니다.
 
 ```python
 import numpy as np
@@ -119,7 +115,4 @@ print(patches.shape)                                         # (196, 768)
 print(np.allclose(patches[g + 2], img[16:32, 32:48].ravel()))  # True: 2행 3열의 patch
 ```
 
-## 정리: 다음에 볼 것
-
-- 이 눈을 언어 모델에 연결하기: [VLM](/foundations/vlm/)
-- 같은 patch 아이디어로 이미지를 **만들기**: [Diffusion](/foundations/diffusion/)
+같은 방법으로 이미지를 만들어 내는 이야기는 [Diffusion](/foundations/diffusion/)에 있습니다.

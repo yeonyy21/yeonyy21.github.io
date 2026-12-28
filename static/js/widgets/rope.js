@@ -1,6 +1,6 @@
 // RoPE: 위치에 따라 회전 → 내적은 상대 거리에만 의존
 W.register("rope", (host) => {
-  W.head(host, "RoPE — 위치를 '회전'으로 새기기", "수식 그대로 계산");
+  W.head(host, "RoPE로 위치를 돌려 보기", "수식 그대로 계산");
   const C = W.colors();
   const dModel = 128;
   let m = 12, n = 5, i = 2;

@@ -1,7 +1,7 @@
 ---
-title: "Efficient Attention — sliding window에서 DSA, QSA, CSA까지"
-linkTitle: "Sparse · Efficient Attention"
-description: "모든 token을 다 볼 필요가 있을까요? Sliding window, attention sink, 그리고 2026년 모델의 sparse attention 다섯 가지를 비교합니다."
+title: "Sparse attention, 다 읽지 않고 필요한 곳만 골라 보기"
+linkTitle: "Sparse attention"
+description: "100만 단어를 매번 다 볼 수는 없습니다. 최근 것만 보는 방법, 색인으로 고르는 방법을 비교하고 DeepSeek, Qwen, MiniMax의 설계를 나란히 놓습니다."
 weight: 42
 stage: 4
 icon: "🕸️"
@@ -21,26 +21,17 @@ refs:
     - { repo: "mit-han-lab/streaming-llm", ref: "2e5042606d69933d88fbf909bd77907456b9b4dd", path: "streaming_llm/kv_cache.py", line: 23, fn: "StartRecentKVCache", what: "처음 몇 개 + 최근 몇 개만 남기는 cache." }
 ---
 
-**Efficient attention은 "모든 token을 다 보지 않고도 필요한 것을 놓치지 않는 방법"을 찾는 연구입니다.** 1M token에서 full attention은 token 하나를 만들 때마다 100만 개를 다 봐야 합니다. 2026년의 답은 거의 한곳으로 모이고 있습니다. **작은 네트워크가 먼저 훑어보고, 고른 것만 제대로 본다**는 것입니다.
+1,000쪽짜리 책에서 답을 찾아야 한다면 어떻게 하시겠습니까? 처음부터 끝까지 정독하면 확실하지만 느립니다. 방금 읽은 다섯 쪽만 다시 보면 빠르지만 앞부분을 놓칩니다. 장마다 요약만 읽으면 흐름은 알아도 정확한 숫자를 모릅니다. 색인에서 쪽수를 찾아 그 쪽만 정독하는 방법이 가장 낫습니다.
 
-## 1. 쉬운 비유: 책에서 답 찾기
-
-{{< analogy title="1,000쪽짜리 책에서 답을 찾는 네 가지 방법" >}}
-1. **Full attention**: 처음부터 끝까지 정독합니다. 정확하지만 느립니다.
-2. **Sliding window**: 방금 읽은 다섯 쪽만 다시 봅니다. 빠르지만 앞부분은 잊습니다.
-3. **압축 (compression)**: 각 장의 **요약**만 봅니다. 전체 흐름은 알지만 세부 숫자는 모릅니다.
-4. **Sparse (top-k)**: **색인(index)** 에서 관련 쪽수를 찾아 그 쪽만 정독합니다.
-
-최신 모델은 4번을 중심으로 2번과 3번을 섞어 씁니다.
-{{< /analogy >}}
+요즘 모델도 같은 결론에 이르렀습니다. 작은 네트워크가 먼저 훑어서 고르고, 고른 부분만 제대로 봅니다. 모든 단어를 다 보는 원래 방식을 full attention, 골라 보는 방식을 sparse attention이라고 합니다.
 
 {{< widget name="sparse-attention" >}}
 
-**해 볼 것.** 앞쪽에 숨은 중요한 token(★)을 마지막 query가 볼 수 있는지 방식마다 확인해 보세요. Sliding window는 놓치고, top-k는 찾아냅니다.
+별표(★)가 붙은 중요한 단어를 마지막 단어가 볼 수 있는지 방식마다 확인해 보세요. sliding window는 놓치고 top-k는 찾아냅니다.
 
-## 2. 규칙으로 정하기: sliding window와 local/global
+## 최근 것만 보기
 
-가장 간단한 방법은 **최근 w개만** 보는 것입니다. 계산은 n²에서 n × w로, KV cache는 w개로 고정됩니다. window 밖의 정보는 layer를 여러 번 거치며 전달되거나, 중간에 끼워 둔 **global layer**가 가져옵니다.
+가장 간단한 방법은 최근 w개만 보는 sliding window입니다. 계산도 메모리도 w개로 묶입니다. 창 밖의 내용은 layer를 여러 번 거치며 조금씩 전해지거나, 중간에 끼워 둔 global layer가 가져옵니다.
 
 | 모델 | window | 배치 |
 |---|---|---|
@@ -48,21 +39,21 @@ refs:
 | gpt-oss | 128 | local과 full을 번갈아 |
 | Llama 4 | 8192 chunk | 4개 중 1개가 global (NoPE) |
 
-### 앞부분을 버리면 왜 망가질까: attention sink
+### 앞부분을 지웠더니 모델이 망가졌다
 
-그렇다면 cache에서 오래된 token을 그냥 지우면 되지 않을까요? StreamingLLM 논문이 이 실험을 했고, **맨 처음 token 몇 개를 지우는 순간** 모델이 무너졌습니다.
+그렇다면 오래된 기억을 그냥 지우면 되지 않을까요? StreamingLLM 연구진이 해 봤더니, 맨 처음 단어 몇 개를 지우는 순간 모델이 무너졌습니다.
 
 {{< fig src="/img/papers/sink-llama2.webp" cite="Xiao et al., Efficient Streaming Language Models with Attention Sinks (ICLR 2024)" paper="2309.17453" n="Figure 2" license="CC BY 4.0" size="mid" >}}
-Llama-2-7B의 layer별 평균 attention. 처음 두 layer는 최근 token을 보지만, 그 위의 layer들은 **맨 첫 token**(왼쪽 세로줄)에 attention을 몰아줍니다.
+Llama-2-7B의 layer별 평균 attention. 처음 두 layer는 최근 token을 보지만, 그 위의 layer들은 맨 첫 token(왼쪽 세로줄)에 attention을 몰아줍니다.
 {{< /fig >}}
 
-softmax는 합이 1이어야 하므로, 볼 것이 없을 때 attention을 버릴 **하수구(sink)** 가 필요합니다. 모델은 항상 존재하는 첫 token을 그 용도로 씁니다. 하수구를 없애면 남은 attention이 엉뚱한 곳으로 넘칩니다. 해결은 간단합니다. **처음 몇 개 + 최근 w개**를 함께 남기면 됩니다.
+softmax는 합이 1이어야 해서, 볼 것이 없을 때도 시선을 어딘가에 둬야 합니다. 모델은 언제나 있는 첫 단어를 그 자리로 씁니다. 첫 단어가 사라지면 갈 곳 잃은 attention이 엉뚱한 단어로 넘칩니다. 해결은 간단했습니다. 처음 몇 개와 최근 w개를 같이 남기면 됩니다.
 
-최신 모델은 이 문제를 구조에서 풉니다. Qwen4는 [output gate](/foundations/multi-head-attention/)로 sink 자체를 줄이고, DeepSeek-V4는 softmax 분모에 **학습되는 sink 항**을 따로 더해 attention의 합이 1보다 작아질 수 있게 했습니다.
+최신 모델은 이 문제를 구조로 풉니다. Qwen4는 [출력에 문을 달아](/foundations/multi-head-attention/) 볼 것이 없다고 말하게 했고, DeepSeek-V4는 softmax 분모에 학습하는 항을 하나 더해서 합이 1보다 작아도 되게 했습니다.
 
-## 3. 학습해서 정하기: sparse attention
+## 모델이 직접 고르기
 
-규칙 대신 **모델이 직접** 볼 곳을 고르게 하자는 것이 sparse attention입니다. 어려운 점은 "고르는 비용"입니다. 제대로 고르려고 100만 개를 full attention으로 채점하면 아무 소용이 없습니다.
+규칙으로 정하지 않고 모델이 볼 곳을 고르게 하면 훨씬 정확합니다. 그런데 100만 개를 full attention으로 채점해서 고르면 아낀 것이 없습니다. 그래서 고르는 일만 하는 아주 작은 네트워크(indexer)를 따로 둡니다.
 
 {{< diagram caption="2단계 sparse attention의 공통 뼈대. DSA, QSA, MSA가 모두 이 모양입니다." >}}<svg viewBox="0 0 720 190" role="img" aria-label="indexer와 main attention의 2단계 구조">
 <defs><marker id="spA" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" style="fill:var(--secondary)"/></marker></defs>
@@ -78,25 +69,23 @@ K_s | indexer 전용 key. head 하나를 공유해서 아주 작습니다.
 w_h | head별 weight. softmax가 없어서 빠르고 낮은 정밀도로도 계산할 수 있습니다.
 {{< /eq >}}
 
-### 2026년의 다섯 가지 설계
+회사마다 고르는 단위와 양이 다릅니다.
 
 | 이름 | 모델 | 고르는 단위 | 고르는 양 | 특징 |
 |---|---|---|---|---|
-| **DSA** | DeepSeek-V3.2, GLM-5.3 | token 1개 | 상위 2,048개 | MLA와 결합 |
-| **QSA** | Qwen4 | token 4개 평균 = block | 512 block (2,048 token) | GQA + output gate와 결합 |
-| **MSA** | MiniMax-M3 | block, 점수는 block 안의 최댓값 | GQA 그룹마다 따로 | 최근 block은 항상 포함 |
-| **CSA** | DeepSeek-V4 | 4개를 압축한 entry | 상위 1,024개 | **압축본 자체**를 K, V로 사용 |
-| **HCA** | DeepSeek-V4 | 128개를 압축한 entry | 고르지 않고 전부 | 1M이어도 8,192개뿐 |
+| DSA | DeepSeek-V3.2, GLM-5.3 | token 1개 | 상위 2,048개 | MLA와 결합 |
+| QSA | Qwen4 | token 4개 평균 = block | 512 block (2,048 token) | GQA + output gate와 결합 |
+| MSA | MiniMax-M3 | block, 점수는 block 안의 최댓값 | GQA 그룹마다 따로 | 최근 block은 항상 포함 |
+| CSA | DeepSeek-V4 | 4개를 압축한 entry | 상위 1,024개 | 압축본 자체를 K, V로 사용 |
+| HCA | DeepSeek-V4 | 128개를 압축한 entry | 고르지 않고 전부 | 1M이어도 8,192개뿐 |
 
-QSA와 CSA의 차이가 핵심입니다. 둘 다 4개씩 묶지만, **QSA는 묶음으로 고른 뒤 원래 token 4개를 봅니다.** 그래서 KV cache 자체는 줄지 않습니다. **CSA는 압축된 entry만 저장하고 그것을 봅니다.** 그래서 KV cache도 4분의 1이 됩니다. 대신 세부 정보를 잃을 위험이 있어서, DeepSeek-V4는 최근 128 token을 원본으로 보는 sliding window를 함께 둡니다.
+QSA와 CSA는 둘 다 단어를 4개씩 묶지만 결과가 다릅니다. Qwen4의 QSA는 묶음으로 고른 뒤 원래 단어 4개를 봅니다. 그래서 KV cache의 크기는 그대로입니다. DeepSeek-V4의 CSA는 압축한 것만 저장하고 그것을 봅니다. KV cache도 4분의 1로 줄지만 세부 내용을 잃을 위험이 생깁니다. 그래서 최근 128 token은 원본으로 보는 창을 따로 둡니다.
 
-MiniMax 논문은 109B 모델에서 MSA가 GQA와 비슷한 성능을 내면서 1M context 기준 prefill 14.2배, decoding 7.6배 빨라졌다고 보고합니다.
+MiniMax 논문은 109B 모델에서 MSA가 GQA와 비슷한 성능을 내면서, 1M token을 읽는 속도가 14.2배, 쓰는 속도가 7.6배 빨라졌다고 보고합니다.
 
-{{< callout type="question" title="고르는 네트워크는 어떻게 학습할까?" >}}
-top-k 선택은 미분이 안 됩니다. "이걸 골랐어야 했다"는 gradient가 indexer까지 흐르지 않습니다. 그래서 MSA는 본 attention의 실제 분포를 정답으로 삼아 indexer가 따라 하도록 **KL loss**를 추가합니다.
-{{< /callout >}}
+고르는 네트워크를 학습시키는 일도 간단하지 않습니다. 상위 몇 개를 고르는 계산은 미분이 되지 않아서, 저것을 골랐어야 했다는 신호가 전해지지 않습니다. MSA는 본 attention이 실제로 어디를 봤는지를 정답으로 주고 indexer가 따라 하게 했습니다.
 
-## 4. 코드로 확인
+## 코드로 보기
 
 {{< codenote repo="huggingface/transformers" path="src/transformers/models/qwen4_moe/modeling_qwen4_moe.py" fn="Qwen4MoeTextQSAIndexer.forward" line="1316" branch="d21dedb0b9e270a24da1f0df4cc169510b54dd8d" >}}
 token 4개의 key를 평균내고(mean) → normalize → block 첫 위치의 RoPE로 돌립니다.
@@ -113,7 +102,7 @@ k = apply_rotary_pos_emb(
 return self.selector(q, k, attention_mask, **kwargs)           # 점수 → top-k block
 ```
 
-아이디어 자체는 몇 줄로 흉내 낼 수 있습니다.
+원리는 몇 줄로 흉내 낼 수 있습니다.
 
 ```python
 import numpy as np
@@ -126,12 +115,8 @@ s = K[cand] @ q / d**.5; p = np.exp(s - s.max()); p /= p.sum()
 print(len(cand), "개만 보고 찾은 token:", cand[p.argmax()])           # 12 개만 보고 찾은 token: 9
 ```
 
-{{< callout type="attack" title="고르는 네트워크도 공격 표면이 된다" >}}
-sparse attention에서는 indexer가 고르지 않은 token은 **존재하지 않는 것과 같습니다.** 그렇다면 공격자의 문장이 항상 뽑히게 만들거나, 안전 지시가 뽑히지 않게 밀어낼 수 있을까요? 아직 공개된 연구가 많지 않은 질문입니다. [MoE router를 노린 공격](/papers/moe-prompt-stealing/)이 "top-k로 고르는 부품"의 위험을 먼저 보여준 사례입니다.
-{{< /callout >}}
+## 골라 보는 구조를 노린다면
 
-## 정리: 다음에 볼 것
+sparse attention에서 indexer가 고르지 않은 단어는 없는 것이나 마찬가지입니다. 공격자가 자기 문장이 늘 뽑히게 만들거나, 안전 지시가 뽑히지 않게 밀어낸다면 어떻게 될까요? 공개된 연구는 아직 많지 않습니다. 상위 몇 개를 고르는 부품이 위험해진 사례로는 MoE의 router를 노린 [prompt stealing](/papers/moe-prompt-stealing/)이 먼저 나와 있습니다.
 
-- 고르는 대신 요약해 버리는 길: [Linear Attention](/foundations/linear-attention/)
-- CSA와 HCA를 자세히: [DeepSeek-V4 노트](/papers/deepseek-v4/)
-- QSA가 들어 있는 모델 전체: [Qwen4 해부](/papers/qwen4/)
+고르지 않고 요약해 버리는 길도 있습니다. [Linear Attention](/foundations/linear-attention/)에서 다룹니다. CSA와 HCA는 [DeepSeek-V4 노트](/papers/deepseek-v4/)에 자세히 적었습니다.

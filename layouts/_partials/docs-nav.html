@@ -1,0 +1,31 @@
+{{- /* 문서형 사이드바: 기초는 단계별, 논문은 종류별, 나머지는 최신순 */ -}}
+{{- $cur := . -}}
+{{- $all := .CurrentSection.RegularPages -}}
+{{- define "docs-nav-item" -}}
+<li><a href="{{ .p.RelPermalink }}"{{ if eq .p.RelPermalink .cur.RelPermalink }} class="here" aria-current="page"{{ end }}>{{ .p.Params.nav | default .p.LinkTitle }}</a></li>
+{{- end -}}
+<nav class="docs-nav" id="docs-nav" aria-label="{{ .CurrentSection.Title }} 글 목록">
+  <a class="docs-nav-top" href="{{ .CurrentSection.RelPermalink }}">{{ .CurrentSection.Title }}</a>
+  {{- if eq .Section "foundations" }}
+    {{- $stages := partial "stages.html" . -}}
+    {{- range $n := seq 0 9 }}{{ $ps := where $all "Params.stage" $n }}{{ with $ps }}
+  <div class="docs-nav-g"><span>{{ if $n }}{{ $n }}. {{ end }}{{ (index $stages (string $n)).t }}</span>
+    <ul>{{ range .ByWeight }}{{ template "docs-nav-item" (dict "p" . "cur" $cur) }}{{ end }}</ul>
+  </div>
+    {{- end }}{{ end }}
+  {{- else if eq .Section "papers" }}
+    {{- $notes := slice -}}{{- $guides := slice -}}
+    {{- range $all.ByDate.Reverse }}{{ if .Params.guide }}{{ $guides = $guides | append . }}{{ else }}{{ $notes = $notes | append . }}{{ end }}{{ end -}}
+    {{- $model := where $notes "Params.group" "model" -}}
+    {{- $rest := where $notes "Params.group" "ne" "model" -}}
+    {{- $theory := where $rest "Params.kind" "theory" -}}
+    {{- $sec := where $rest "Params.kind" "ne" "theory" -}}
+    {{- range slice (dict "t" "시작하기" "ps" $guides) (dict "t" "최신 모델 해부" "ps" $model) (dict "t" "구조 논문" "ps" $theory) (dict "t" "보안 논문" "ps" $sec) }}{{ if .ps }}
+  <div class="docs-nav-g"><span>{{ .t }}</span>
+    <ul>{{ range .ps }}{{ template "docs-nav-item" (dict "p" . "cur" $cur) }}{{ end }}</ul>
+  </div>
+    {{- end }}{{ end }}
+  {{- else }}
+  <div class="docs-nav-g"><ul>{{ range $all.ByDate.Reverse }}{{ template "docs-nav-item" (dict "p" . "cur" $cur) }}{{ end }}</ul></div>
+  {{- end }}
+</nav>

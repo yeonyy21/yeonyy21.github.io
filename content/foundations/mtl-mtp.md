@@ -1,7 +1,7 @@
 ---
-title: "Multi-Task Learning과 Multi-Token Prediction"
-linkTitle: "MTL · MTP"
-description: "여러 목표를 한 모델로 학습할 때 gradient가 충돌하는 이유와 해결법(PCGrad), 그리고 다음 token 여러 개를 함께 맞히는 MTP."
+title: "Multi-task learning과 multi-token prediction, 한 번에 여러 가지 배우기"
+linkTitle: "MTL과 MTP"
+description: "목표가 여럿이면 배우는 방향이 서로 부딪힙니다. 부딪힘을 줄이는 방법과, 다음 단어 여러 개를 함께 맞히게 하는 MTP를 봅니다."
 weight: 51
 stage: 5
 icon: "🎯"
@@ -17,37 +17,30 @@ refs:
     - { repo: "huggingface/transformers", ref: "d21dedb0b9e270a24da1f0df4cc169510b54dd8d", path: "src/transformers/models/qwen4_moe/modeling_qwen4_moe.py", line: 1542, fn: "Qwen4MoeTextDecoderLayer", what: "MTP module 안에도 이런 block이 하나 들어갑니다." }
 ---
 
-**MTL(Multi-Task Learning)은 모델 하나를 여러 목표로 동시에 학습하는 것이고, MTP(Multi-Token Prediction)는 그 아이디어를 LLM에 적용해 "다음 token 하나"가 아니라 "앞으로 나올 token 여러 개"를 함께 맞히게 하는 것입니다.** 이름이 비슷해서 헷갈리기 쉽지만, MTP는 MTL의 특별한 경우라고 보면 됩니다.
+축구 선수가 달리기를 연습하면 둘 다 좋아집니다. 마라톤과 역도를 같이 연습하면 한쪽은 몸을 가볍게, 다른 쪽은 무겁게 만들라고 합니다. 모델에게 여러 일을 한꺼번에 가르칠 때도 같은 일이 생깁니다.
 
-## 1. 쉬운 비유: 운동을 두 종목 하기
+이렇게 모델 하나에 여러 목표를 주는 학습이 multi-task learning(MTL)입니다. 다음 단어 하나만 맞히던 LLM에게 그다음 단어들까지 맞히게 하는 multi-token prediction(MTP)도 MTL의 한 종류입니다. 최신 모델은 거의 다 MTP를 씁니다.
 
-{{< analogy title="서로 돕는 종목, 서로 방해하는 종목" >}}
-축구 선수가 달리기 훈련을 하면 둘 다 좋아집니다. **서로 돕는** 목표입니다. 하지만 마라톤과 역도를 동시에 훈련하면 한쪽은 몸을 가볍게, 다른 쪽은 무겁게 만들라고 요구합니다. **충돌하는** 목표입니다.
-
-모델도 똑같습니다. 여러 과제가 같은 weight를 공유하는데, 각 과제의 gradient가 서로 다른 방향을 가리킬 수 있습니다.
-{{< /analogy >}}
-
-가장 단순한 MTL은 loss를 더하는 것입니다.
+가장 단순한 MTL은 loss를 모두 더합니다.
 
 {{< eq tex="\mathcal{L}(\theta) = \sum_i \lambda_i\, \mathcal{L}_i(\theta)" >}}
 \mathcal{L}_i | i번째 과제의 loss.
 \lambda_i | 과제별 weight. 이것을 정하는 일이 MTL의 가장 골치 아픈 부분입니다.
-\theta | 모든 과제가 **공유하는** parameter.
+\theta | 모든 과제가 공유하는 parameter.
 {{< /eq >}}
 
-## 2. Gradient가 충돌한다는 것
+## 배우는 방향이 부딪힐 때
 
-두 과제의 gradient가 g₁ = [1, 0], g₂ = [−2, 1]이라고 하겠습니다. 두 vector의 cosine은 −0.89로, 거의 반대 방향입니다.
+두 과제의 gradient가 g₁ = [1, 0], g₂ = [−2, 1]이라고 합시다. 거의 반대 방향입니다. 그냥 더하면 [−1, 1]이 되는데, 과제 1에는 오히려 나빠지는 방향입니다. 목소리가 큰 과제 2가 이겼습니다.
 
-- **그냥 더하면** [−1, 1]. 과제 1 입장에서 이 방향은 내적이 −1, 즉 **오히려 나빠지는** 방향입니다. 목소리가 큰 g₂가 이긴 것입니다.
-- **PCGrad**는 충돌하는 성분만 잘라냅니다.
+PCGrad는 부딪히는 성분만 잘라 낸 다음 더합니다.
 
 {{< eq tex="\mathbf{g}_i \leftarrow \mathbf{g}_i - \frac{\mathbf{g}_i\cdot\mathbf{g}_j}{\|\mathbf{g}_j\|^2}\,\mathbf{g}_j \qquad \text{if } \mathbf{g}_i\cdot\mathbf{g}_j < 0" caption="PCGrad: Projecting Conflicting Gradients" >}}
 \mathbf{g}_i\cdot\mathbf{g}_j < 0 | 두 gradient가 반대쪽을 볼 때만 고칩니다.
 \frac{\mathbf{g}_i\cdot\mathbf{g}_j}{\|\mathbf{g}_j\|^2}\mathbf{g}_j | g_i 중에서 g_j와 정면으로 부딪히는 성분.
 {{< /eq >}}
 
-계산하면 g₁은 [0.2, 0.4], g₂는 [0, 1]이 되고 합은 **[0.2, 1.4]** 입니다. 이제 과제 1에는 +0.2, 과제 2에는 +1.0으로 **둘 다 좋아지는** 방향입니다.
+계산하면 g₁은 [0.2, 0.4], g₂는 [0, 1]이 되고 합은 [0.2, 1.4]입니다. 이제 두 과제가 모두 좋아지는 방향입니다.
 
 {{< widget name="mtl-gradients" >}}
 
@@ -60,22 +53,17 @@ print(naive @ g1, naive @ g2)     # -1.0 3.0  ← 과제 1이 손해
 print(pc, pc @ g1, pc @ g2)       # [0.2 1.4] 0.2 1.0
 ```
 
-{{< callout type="insight" title="LLM에서 MTL은 어디에 있나" >}}
-사실 LLM의 pretraining 자체가 거대한 MTL입니다. 번역, 코딩, 상식, 수학을 "다음 token 맞히기"라는 목표 하나로 동시에 배웁니다. alignment 단계에서는 충돌이 뚜렷해집니다. **도움이 되기(helpful)** 와 **해롭지 않기(harmless)** 는 어떤 질문에서 정반대를 요구합니다. 이 긴장 관계가 jailbreak가 파고드는 틈입니다.
-{{< /callout >}}
+LLM의 학습에서도 이런 충돌이 보입니다. 도움이 되는 답을 하라는 목표와 해로운 답을 하지 말라는 목표는 어떤 질문에서 정반대를 요구합니다. jailbreak는 이 틈을 파고듭니다.
 
-## 3. MTP: 한 수 앞이 아니라 몇 수 앞을
+## 몇 수 앞까지 맞히기
 
-보통 LLM은 위치 t에서 t+1번째 token만 맞힙니다. MTP는 t+2, t+3번째도 함께 맞히게 합니다. 목적은 두 가지입니다.
+보통 LLM은 바로 다음 단어만 맞힙니다. MTP는 그다음, 다다음 단어까지 맞히게 합니다. 앞으로 쓸 내용을 미리 짜 보게 되어 학습에 도움이 되고, 미리 맞힌 단어를 초안으로 쓰면 글 쓰는 속도도 빨라집니다. 뒤의 방법이 [speculative decoding](/foundations/speculative-decoding/)입니다.
 
-1. **더 나은 학습 신호**: 바로 다음 글자만 보지 않고 앞으로의 전개를 미리 계획하게 만듭니다. 위치 하나에서 나오는 학습 신호도 늘어납니다.
-2. **빠른 추론**: 미리 예측한 token을 초안으로 써서 [speculative decoding](/foundations/speculative-decoding/)을 할 수 있습니다.
-
-### 두 가지 설계
+설계는 크게 두 가지입니다.
 
 | | Gloeckle et al. (Meta) | DeepSeek-V3 |
 |---|---|---|
-| 구조 | 마지막 hidden state에 head를 n개 붙여 **독립적으로** 예측 | block을 하나 더 두고 **순서대로** 예측 |
+| 구조 | 마지막 hidden state에 head를 n개 붙여 독립적으로 예측 | block을 하나 더 두고 순서대로 예측 |
 | t+2를 맞힐 때 | t+1이 무엇이었는지 모름 | t+1의 embedding을 입력으로 받음 |
 | 비유 | 네 명이 각자 한 칸씩 추측 | 한 명이 앞 칸을 보고 다음 칸을 추측 |
 
@@ -86,23 +74,10 @@ print(pc, pc @ g1, pc @ g2)       # [0.2 1.4] 0.2 1.0
 <rect x="70" y="30" width="120" height="40" rx="8" style="fill:none;stroke:var(--c-defense);stroke-width:1.8"/><rect x="360" y="30" width="120" height="40" rx="8" style="fill:none;stroke:var(--c-defense);stroke-width:1.8"/>
 <g style="fill:var(--primary);font-size:13px;font-weight:700;text-anchor:middle"><text x="130" y="127">본 모델 (61 layer)</text><text x="420" y="127">MTP module (block 1개)</text><text x="130" y="55">t+1 예측</text><text x="420" y="55">t+2 예측</text></g>
 <g style="fill:var(--secondary);font-size:12px;text-anchor:middle"><text x="130" y="194">token 1 … t</text><text x="420" y="194">token t+1의 embedding</text><text x="270" y="113">hidden state h</text><text x="420" y="147">h와 embedding을 합쳐 입력</text><text x="275" y="55">같은 LM head를 공유</text></g>
-<text x="566" y="126" style="fill:var(--secondary);font-size:12px">학습: 보조 loss</text><text x="566" y="144" style="fill:var(--secondary);font-size:12px">추론: 초안 생성기</text></svg>{{< /diagram >}}
+<text x="566" y="126" style="fill:var(--secondary);font-size:12px">학습에서는 보조 loss</text><text x="566" y="144" style="fill:var(--secondary);font-size:12px">추론에서는 초안 생성기</text></svg>{{< /diagram >}}
 
-DeepSeek-V3는 MTP loss의 weight λ를 처음 10T token 동안 0.3, 나머지 4.8T 동안 0.1로 두었습니다. 본업인 "다음 token 맞히기"를 방해하지 않는 선에서 돕게 한 것입니다. 2절에서 본 $\lambda_i$ 정하기 문제가 그대로 나타납니다.
+DeepSeek-V3는 MTP의 loss에 처음 10T token 동안 0.3, 나머지 4.8T 동안 0.1을 곱했습니다. 다음 단어 맞히기라는 본업을 방해하지 않게 비중을 낮췄습니다. 보고서에 따르면 미리 맞힌 두 번째 단어가 85~90% 확률로 통과했고 글 쓰는 속도가 1.8배가 됐습니다.
 
-추론에서는 어떨까요? 보고서는 두 번째 token 예측이 **85~90%** 확률로 받아들여지고, 생성 속도가 **1.8배**가 되었다고 밝힙니다.
+Qwen4는 약 2B 크기의 MTP module을 하나 붙였고, DeepSeek-V4와 GLM-5.3도 하나씩 둡니다. MiniMax-M3는 일곱 개를 둡니다. Mistral 5는 MTP를 pretraining 처음부터 같이 학습했습니다.
 
-## 4. 2026년 모델에서는
-
-- **Qwen4**: 약 2B 크기의 MTP module 1개. model card는 "trained with multi-steps"라고 적습니다.
-- **DeepSeek-V4, GLM-5.3**: MTP module 1개. V4 보고서는 V3의 설계를 "without modification"으로 가져왔다고 합니다.
-- **MiniMax-M3**: MTP module 7개.
-
-{{< callout type="question" title="생각해 볼 질문" >}}
-MTP로 만든 초안은 본 모델이 검증하므로 이론적으로 출력이 달라지지 않습니다. 하지만 초안이 받아들여지는 비율은 **입력 내용에 따라** 달라지고, 그만큼 응답 속도도 달라집니다. 속도를 관찰하는 것만으로 내용을 추측할 수 있을까요?
-{{< /callout >}}
-
-## 정리: 다음에 볼 것
-
-- MTP의 초안을 검증하는 방법: [Speculative Decoding](/foundations/speculative-decoding/)
-- helpful과 harmless의 충돌: [학습 pipeline](/foundations/training-pipeline/)
+초안은 본 모델이 다시 검사하기 때문에 답의 내용은 달라지지 않습니다. 하지만 초안이 통과하는 비율은 글의 내용에 따라 다르고, 응답 속도도 따라서 달라집니다. 속도만 지켜봐도 내용을 짐작하게 되는 문제는 [Speculative Decoding](/foundations/speculative-decoding/)에서 다시 나옵니다.

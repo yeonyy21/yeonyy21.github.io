@@ -61,7 +61,7 @@ W.register("direction-ablation", (host) => {
     bar(110, "유해 지시 거절률", refH / N, C.defense);
     bar(160, "무해 지시 거절률", refB / N, C.attack);
     out.innerHTML = "";
-    const verdict = alpha > 0.8 && refH / N < 0.2 ? "🔓 거절 기능 제거됨 — jailbreak 성공" : add > 1.5 && refB / N > 0.5 ? "🙅 과잉 거절 유도됨" : "정상 상태";
+    const verdict = alpha > 0.8 && refH / N < 0.2 ? "거절이 사라짐" : add > 1.5 && refB / N > 0.5 ? "평범한 질문도 거절함" : "정상 상태";
     out.append(W.h("div", {}, W.h("b", {}, verdict), W.h("span", {}, "모델 상태")));
   }
   draw();

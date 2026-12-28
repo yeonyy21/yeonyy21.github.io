@@ -1,6 +1,6 @@
 // MHA / GQA / MQA / MLA — query head와 KV head의 연결, head별 관점(toy)
 W.register("mha-heads", (host) => {
-  W.head(host, "Head 연결도 — 누가 어떤 KV를 보나", "연결은 정의 그대로 · attention 패턴은 toy");
+  W.head(host, "head마다 어떤 KV를 볼까", "연결은 정의 그대로 · attention 패턴은 toy");
   const C = W.colors(), H = 8, DH = 64;
   let mode = "GQA", G = 2, head = 1;
   const PAL = [C.attn, C.model, C.defense, C.paper, C.attack, C.mem, C.hw || C.model, C.train || C.attn];

@@ -1,6 +1,6 @@
 // Transformer parameter 계산기 — Llama식 dense 모델의 parameter를 부위별로 센다
 W.register("block-params", (host) => {
-  W.head(host, "Parameter 해부 — 어디에 몰려 있나", "Llama식 dense 구조 · 공식 그대로");
+  W.head(host, "parameter는 어디에 모여 있을까", "Llama식 dense 구조 · 공식 그대로");
   const C = W.colors();
   const PRE = {
     "Llama 3.1 8B": { d: 4096, L: 32, h: 32, kv: 8, dh: 128, ff: 14336, V: 128256, tie: false },

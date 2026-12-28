@@ -1,6 +1,6 @@
 // MoE router: Token-choice vs Expert-choice, 용량 제한, 그리고 batch 공유로 인한 정보 누출
 W.register("moe-router", (host, opts) => {
-  W.head(host, "MoE router — token은 어느 expert에게 가는가", "단순화한 routing · 고정된 점수");
+  W.head(host, "단어는 어느 expert로 갈까", "단순화한 routing · 고정된 점수");
   const C = W.colors();
   let E = 6, k = 2, cap = 3, mode = opts.mode || "token", attacker = false;
   const ctl = W.controls(host);
@@ -8,7 +8,7 @@ W.register("moe-router", (host, opts) => {
   W.slider(ctl, { label: "expert 수 E", min: 3, max: 8, value: E, on: (v) => { E = v; draw(); } });
   W.slider(ctl, { label: "top-k", min: 1, max: 3, value: k, on: (v) => { k = v; draw(); } });
   W.slider(ctl, { label: "expert 용량", min: 1, max: 6, value: cap, on: (v) => { cap = v; draw(); } });
-  W.button(ctl, "⚔ 같은 batch에 공격자 token 섞기", (b) => { attacker = !attacker; b.classList.toggle("on", attacker); draw(); }, "danger");
+  W.button(ctl, "같은 batch에 공격자 token 섞기", (b) => { attacker = !attacker; b.classList.toggle("on", attacker); draw(); }, "danger");
   const stage = host.appendChild(W.h("div"));
   const out = host.appendChild(W.h("div", { class: "w-out" }));
   W.note(host, "<b>Token-choice</b>에서는 각 token이 점수 상위 k개 expert를 고르고, expert 용량을 넘으면 token이 버려집니다(✕). <b>Expert-choice</b>에서는 각 expert가 batch 전체에서 점수 상위 '용량'개 token을 고릅니다. 어느 쪽이든 <b>같은 batch에 있는 다른 사람의 token이 내 token의 routing을 바꿀 수 있습니다</b>. 공격자 token을 섞으면 피해자 token(초록)이 expert에서 밀려나는 모습이 보입니다. 공격자가 이 차이를 출력에서 관찰하면 피해자 입력에 대한 정보가 새어 나갑니다. 'Stealing User Prompts from MoE'가 이 원리를 이용했습니다.");

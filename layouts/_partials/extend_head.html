@@ -6,6 +6,6 @@
 {{- if or (.Page.Store.Get "hasMath") (.Param "math") }}
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.18.4/dist/katex.min.css" crossorigin="anonymous">
 {{- end }}
-<meta name="theme-color" content="#060a13">
+<meta name="theme-color" content="#ffffff">
 <script>window.SITE = { base: {{ site.BaseURL }} };
 window.fmtTokens = (n) => { n = +n; if (!n) return "—"; if (n >= 1048576) return (n / 1048576).toFixed(n % 1048576 ? 1 : 0).replace(/\.0$/, "") + "M"; if (n >= 1024) return Math.round(n / 1024) + "K"; return String(n); };</script>

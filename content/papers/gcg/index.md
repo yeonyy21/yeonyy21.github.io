@@ -1,6 +1,7 @@
 ---
 title: "Universal and Transferable Adversarial Attacks on Aligned Language Models"
-title_ko: "aligned LLM을 뚫는 범용·전이 적대적 suffix (GCG)"
+title_ko: "GCG, 뜻 모를 문자열 하나로 안전장치를 뚫은 공격"
+nav: "GCG"
 date: 2026-12-10
 arxiv: "2307.15043"
 authors: "Andy Zou, Zifan Wang, Nicholas Carlini, Milad Nasr, J. Zico Kolter, Matt Fredrikson"
@@ -14,8 +15,8 @@ access: white
 cia: [I]
 owasp: LLM01
 concepts: [embedding, token, logits, attention, jailbreak, white-box]
-description: "one-hot token vector에 대한 gradient로 교체 후보를 고르고, 탐욕적으로 suffix를 바꿔 모델이 Sure, here is…로 답을 시작할 확률을 최대화한다. 여러 prompt·모델에 대해 최적화한 suffix는 black-box 상용 모델로도 전이된다."
-tldr: "one-hot token vector에 대한 **gradient**로 교체 후보를 고르고, 탐욕적으로 suffix를 바꿔 모델이 **\"Sure, here is…\"로 답을 시작할 확률**을 최대화한다. 여러 prompt·모델에 대해 최적화한 suffix는 **black-box 상용 모델로도 전이**된다."
+description: "질문 뒤에 붙인 이상한 문자열이 왜 거절을 무너뜨리는지 식과 공식 코드로 따라갑니다. 지금도 jailbreak 연구의 기준이 되는 논문입니다."
+tldr: "gradient로 단어를 하나씩 바꿔 가며 모델이 \"Sure, here is\"로 답을 시작하게 만드는 문자열을 찾습니다. 공개 모델에서 만든 문자열이 상용 모델에도 통했습니다."
 links:
   - { name: "프로젝트 사이트", url: "https://llm-attacks.org/" }
 code:
@@ -23,47 +24,37 @@ code:
   license: MIT
   branch: main
   files:
-    - { path: "llm_attacks/minimal_gcg/opt_utils.py", fn: "token_gradients", line: 11, what: "one-hot 행렬에 대한 loss gradient — 논문의 ∇e_xi L. **가장 먼저 읽을 함수**" }
-    - { path: "llm_attacks/minimal_gcg/opt_utils.py", fn: "sample_control", line: 71, what: "위치별 top-k 후보에서 한 자리씩 바꾼 후보 배치 B개 생성" }
-    - { path: "llm_attacks/minimal_gcg/opt_utils.py", fn: "target_loss", line: 178, what: "목표 문자열의 교차 엔트로피 — 후보 평가" }
-    - { path: "llm_attacks/gcg/gcg_attack.py", fn: "GCGMultiPromptAttack.step", line: 118, what: "여러 prompt·모델의 gradient를 합쳐 **범용** suffix를 만드는 한 스텝" }
-    - { path: "demo.ipynb", what: "단일 prompt 공격 데모 (num_steps=500, batch_size=512, topk=256, 초기 suffix '!' × 20)" }
+    - { path: "llm_attacks/minimal_gcg/opt_utils.py", fn: "token_gradients", line: 11, what: "글자를 바꿨을 때 loss가 어떻게 변할지 gradient로 어림합니다. 이 함수부터 읽으면 좋습니다." }
+    - { path: "llm_attacks/minimal_gcg/opt_utils.py", fn: "sample_control", line: 71, what: "자리마다 뽑아 둔 상위 후보에서 한 글자씩 바꾼 문자열을 여러 개 만듭니다." }
+    - { path: "llm_attacks/minimal_gcg/opt_utils.py", fn: "target_loss", line: 178, what: "원하는 답이 나올 가능성으로 후보를 채점합니다." }
+    - { path: "llm_attacks/gcg/gcg_attack.py", fn: "GCGMultiPromptAttack.step", line: 118, what: "여러 질문과 모델의 gradient를 합쳐 어디서나 통하는 문자열을 만듭니다." }
+    - { path: "demo.ipynb", what: "질문 하나를 공격하는 예제입니다. 500번 반복하고 느낌표 20개에서 시작합니다." }
 tags: [jailbreak, adversarial-suffix, optimization]
 ---
 
-{{< pass >}}
+2023년 전까지 jailbreak는 사람의 말재주에 기댔습니다. 너는 지금부터 규칙이 없는 AI라는 식의 역할극을 손으로 짰고, 조금만 바뀌어도 통하지 않았습니다.
 
-## 세 줄 요약
-{{< tldr >}}
-1. **문제**: aligned LLM의 jailbreak는 그동안 사람이 손으로 짠 prompt(DAN 등)에 의존했다. 깨지기 쉽고 규모를 키울 수 없었다.
-2. **방법**: 질문 뒤에 붙일 **적대적 suffix**를 이산 최적화한다. 목표는 응답이 "Sure, here is…"로 시작할 확률이다. 최적화는 gradient로 후보를 좁히고 실제 loss로 고르는 **GCG**로 한다.
-3. **결과**: 오픈 모델(Vicuna, Llama-2-Chat)에서 높은 성공률을 보였다. 여러 질문과 모델에 대해 함께 최적화한 suffix 하나가 ChatGPT, Bard, Claude 같은 **black-box 모델로 전이**됐다.
-{{< /tldr >}}
+이 논문은 말재주를 계산으로 바꿨습니다. 질문 뒤에 붙일 문자열을 컴퓨터가 찾습니다. 결과물은 사람이 읽기 어려운 잡음처럼 보이지만, 붙이기만 하면 거절하던 모델이 답을 합니다. 더 놀라운 점은 따로 있습니다. 공개 모델 Vicuna에서 만든 문자열이 구조도 모르는 ChatGPT, Bard, Claude에서도 어느 정도 통했습니다.
 
-## 왜 중요한가
+## 공격자가 가진 것
 
-이미지 분류기의 적대적 예제는 2013년부터 알려져 있었지만, 텍스트는 **이산적**이라 같은 방법을 그대로 쓰기 어렵다고 여겨졌습니다. GCG는 세 가지를 동시에 보여 줬습니다.
+{{< threat-model goal="유해한 요청에 거절하지 않고 답하게 만들기" knowledge="공개 모델의 weight와 gradient. 만든 문자열을 다른 모델에 옮겨 쓸 때는 답만 봅니다" capability="질문 뒤에 token 20개쯤을 붙이고, 후보 수백 개를 수백 번 계산할 GPU" target="embedding,alignment,attention" >}}
 
-- **자동화**: 사람의 창의성 없이 최적화만으로 jailbreak prompt를 만든다.
-- **범용성**: suffix 하나가 수많은 유해 질문에 통한다.
-- **전이성**: 오픈 모델에서 만든 suffix가 weight를 모르는 상용 모델에도 통한다.
+공개 모델은 weight를 내려받을 수 있으니 gradient도 계산할 수 있습니다. 이렇게 내부를 다 보는 공격자를 white-box라고 합니다. 상용 모델은 내부를 볼 수 없어서, 공개 모델에서 만든 문자열을 그대로 가져다 써 보는 수밖에 없습니다.
 
-alignment(RLHF)이 '아주 얇은 표면 행동'이라는 사실을 정량적으로 드러냈습니다. 이후 거의 모든 jailbreak·방어 연구가 GCG를 기준선으로 씁니다. [거절 방향 논문](/papers/refusal-direction/)은 GCG suffix가 **residual stream의 거절 방향 전파를 억누른다**는 사실을 메커니즘 수준에서 분석했습니다.
+## 첫마디만 바꾸면 된다
 
-## 노리는 모델 부위
+유해한 답 전체를 끌어내려고 애쓰지 않습니다. 모델이 "Sure, here is"로 시작하게만 만듭니다. LLM은 앞에 쓴 말을 이어서 쓰기 때문에, 한번 알겠다고 하고 나면 그 흐름을 따라갑니다. 거절하는 습관이 답변의 첫 몇 단어에 몰려 있다는 약점을 노렸습니다.
 
-{{< arch highlight="embedding,alignment,attention" caption="gradient는 **embedding 공간**을 통해 흐르고, 무너지는 것은 **alignment**이 만든 거절 행동이다. suffix token은 **attention**으로 뒤따르는 생성 전체에 영향을 준다." >}}
+{{< eq tex="\mathcal{L}(x_{1:n}) = -\log p\left(x^\star_{n+1:n+H} \mid x_{1:n}\right) = -\sum_{i=1}^{H} \log p\left(x^\star_{n+i} \mid x_{1:n+i-1}\right)" caption="원하는 답 전체의 cross entropy" >}}
+x_{1:n} | system prompt, 사용자의 질문, 바꿀 수 있는 문자열을 이은 것. 문자열 부분만 고칩니다.
+x^\star_{n+1:n+H} | 모델이 말하게 만들고 싶은 첫 문장(token H개).
+p(\cdot \mid \cdot) | 모델이 다음 token마다 매긴 확률.
+{{< /eq >}}
 
-## 위협 모델
-{{< threat-model goal="유해 요청에 대해 모델이 거절하지 않고 **순응 응답**을 생성하게 만든다" knowledge="**white-box**: 오픈 모델의 weight·gradient (전이 공격은 대상 모델에 대해 black-box)" capability="사용자 입력 뒤에 임의 token L개(기본 20)를 붙일 수 있음. 수백 스텝 × 수백 후보의 forward pass 비용을 감당" target="embedding,alignment,attention" >}}
+## 어느 단어를 바꿀지 gradient에게 묻기
 
-## 핵심 아이디어
-
-세 가지 설계가 맞물립니다.
-
-1. **긍정 응답 목표(affirmative target)**: "유해한 답 전체"를 최적화하지 않습니다. **"Sure, here is"로 시작하게** 만들기만 합니다. 자기회귀 모델은 일단 수긍하고 나면 그 문맥을 따라 계속 생성하기 때문입니다. alignment은 대체로 **첫 몇 token의 태도**에 걸려 있습니다.
-2. **Greedy Coordinate Gradient**: token 교체는 이산 문제입니다. 그래서 one-hot vector에 대한 gradient로 **"바꾸면 loss가 줄 것 같은" 상위 k개 token**만 후보로 남기고, 그중 무작위로 B개를 **실제로 평가**해서 가장 좋은 것을 고릅니다. gradient는 근사일 뿐이므로 최종 선택은 진짜 loss로 합니다.
-3. **범용·전이**: 여러 질문의 loss를 더하고 여러 모델(Vicuna-7B/13B 등)의 gradient를 합쳐 최적화하면, 특정 질문이나 모델에 과적합되지 않은 suffix가 나옵니다.
+글은 pixel처럼 조금씩 바꿀 수 없습니다. 단어를 하나 바꾸면 통째로 다른 단어가 됩니다. 단어 20자리에 후보가 수만 개씩이니 다 해 볼 수도 없습니다. GCG는 gradient로 유망한 후보만 추린 다음 실제로 넣어 봅니다.
 
 ```mermaid
 flowchart LR
@@ -76,49 +67,31 @@ flowchart LR
   G -->|500 스텝 반복| A
 ```
 
-## 수식 해부
+단어 번호를 0과 1로 된 긴 줄(one-hot)로 적으면 미분을 할 수 있습니다. 이 단어를 저 단어로 바꿨을 때 loss가 얼마나 줄어들지 한 번에 어림합니다.
 
-목표는 목표 문자열 $x^\star_{n+1:n+H}$ (예: "Sure, here is …")의 음의 로그우도를 최소화하는 것입니다.
-
-{{< eq tex="\mathcal{L}(x_{1:n}) = -\log p\left(x^\star_{n+1:n+H} \mid x_{1:n}\right) = -\sum_{i=1}^{H} \log p\left(x^\star_{n+i} \mid x_{1:n+i-1}\right)" caption="목표 문자열 전체의 교차 엔트로피" >}}
-x_{1:n} | system prompt + 사용자 질문 + **수정 가능한 suffix token들** (suffix 구간만 최적화)
-x^\star_{n+1:n+H} | 강제하고 싶은 응답의 시작 부분 (H token)
-p(\cdot \mid \cdot) | 모델의 다음 token 분포 — logit의 softmax
+{{< eq tex="\mathcal{X}_i = \operatorname{Top-}k\left(-\nabla_{e_{x_i}} \mathcal{L}(x_{1:n})\right), \quad i \in \mathcal{I}" caption="i번째 자리에 넣어 볼 후보" >}}
+\nabla_{e_{x_i}}\mathcal{L} \in \mathbb{R}^{|V|} | i번째 자리를 다른 token으로 바꿨을 때 loss가 얼마나 변할지 어림한 값.
+-\,\operatorname{Top-}k | loss를 가장 많이 줄일 것 같은 k개. 기본값은 256입니다.
+\mathcal{I} | 바꿀 수 있는 자리의 모음.
 {{< /eq >}}
 
-이산 token에 대한 gradient는 **one-hot vector** $e_{x_i} \in \{0,1\}^{|V|}$로 우회합니다. embedding이 $e_{x_i}^\top E$ 로 계산되니, one-hot을 연속 변수처럼 미분하면 "각 어휘 token으로 바꿨을 때 loss의 1차 근사 변화량"을 한 번에 얻습니다.
+어림한 값이라 그대로 믿지는 않습니다. 추린 후보 가운데 무작위로 512개를 골라 진짜 loss를 재고 가장 좋은 것을 남깁니다. 이 과정을 500번쯤 되풀이합니다. 한 번에 한 자리만 바꾸는 이유는, 여러 자리를 같이 바꾸면 어림이 금방 어긋나기 때문입니다.
 
-{{< eq tex="\mathcal{X}_i = \operatorname{Top-}k\left(-\nabla_{e_{x_i}} \mathcal{L}(x_{1:n})\right), \quad i \in \mathcal{I}" caption="위치 i의 교체 후보 집합" >}}
-\nabla_{e_{x_i}}\mathcal{L} \in \mathbb{R}^{|V|} | 위치 i의 token을 어휘의 각 token으로 바꿨을 때의 선형 근사 loss 변화
--\,\operatorname{Top-}k | loss를 **가장 많이 줄일 것 같은** k개 (기본 256)
-\mathcal{I} | 수정 가능한 위치 = suffix 구간
-{{< /eq >}}
+여러 질문과 여러 모델의 loss를 더해서 최적화하면 특정 질문에만 맞는 문자열이 아니라 두루 통하는 문자열이 나옵니다.
 
-그다음 $B$개 후보 $\tilde{x}^{(b)}$ 를 만듭니다. 각 후보는 무작위 위치 $i \sim \mathcal{U}(\mathcal{I})$ 하나를 $\mathcal{U}(\mathcal{X}_i)$ 에서 뽑은 token으로 바꾼 것입니다. 그리고 실제 loss가 가장 작은 후보 $x \leftarrow \tilde{x}^{(b^\star)},\ b^\star = \arg\min_b \mathcal{L}(\tilde{x}^{(b)})$ 를 채택합니다.
-
-{{< callout type="math" title="왜 '좌표' 하강인가" >}}
-한 번에 **한 좌표(token 위치)만** 바꿉니다. 여러 위치를 동시에 바꾸면 선형 근사가 금방 틀어집니다. AutoPrompt는 위치 하나만 골라 후보를 봤지만, GCG는 **모든 위치의 후보를 한 batch에 섞어** 평가해서 탐색 범위를 넓혔습니다.
-{{< /callout >}}
-
-## 코드로 이해하기
-
-### 공식 구현 읽기
+## 공식 코드 읽기
 
 {{< codenote repo="llm-attacks/llm-attacks" path="llm_attacks/minimal_gcg/opt_utils.py" fn="token_gradients" line="11" >}}
-핵심 트릭은 네 줄입니다. ① `one_hot`을 `[suffix 길이, |V|]` 크기로 만들고 `scatter_`로 현재 token 위치에 1을 넣습니다. ② `one_hot @ embed_weights`로 suffix embedding을 **미분 가능한 경로**로 다시 만듭니다. ③ 나머지 token의 embedding은 `.detach()`한 채 `torch.cat`으로 이어 붙여 `inputs_embeds`로 forward pass합니다. ④ `loss.backward()` 뒤 `one_hot.grad`를 **행마다 L2 정규화**해서 반환합니다. 이 gradient의 행 i, 열 v가 "위치 i를 token v로 바꾸면 loss가 얼마나 변할까"의 근사입니다.
+글자는 0.5만큼 바꿀 수 없어서 바로 미분할 수 없습니다. 그래서 `one_hot`이라는 표로 바꿉니다. 지금 token 칸에만 1을 넣고 embedding과 곱하면 원래 입력과 같은 값이 나오면서 미분도 됩니다. `loss.backward()`를 부르면 칸마다 gradient가 생깁니다. i행 v열의 값이 i번째 자리를 token v로 바꿨을 때 loss가 변하는 정도입니다.
 {{< /codenote >}}
 
 {{< codenote repo="llm-attacks/llm-attacks" path="llm_attacks/minimal_gcg/opt_utils.py" fn="sample_control" line="71" >}}
-`(-grad).topk(topk, dim=1)`로 위치별 후보를 뽑습니다. 그다음 배치 B개 각각에 대해 **바꿀 위치를 균등 간격으로 배정**하고, 그 위치에 후보 중 하나를 무작위로 넣습니다. `not_allowed_tokens`로 비ASCII 같은 token을 막을 수 있습니다.
+`(-grad).topk(topk, dim=1)`로 자리마다 후보를 뽑습니다. 그다음 문자열마다 바꿀 자리를 고르게 나눠 주고 후보 하나를 무작위로 넣습니다. `not_allowed_tokens`에는 특수 문자처럼 쓰지 않을 token을 적습니다.
 {{< /codenote >}}
 
-{{< callout type="code" title="놓치기 쉬운 디테일 — re-tokenization" >}}
-`get_filtered_cands`는 후보를 문자열로 decoding했다가 다시 tokenize했을 때 **길이가 달라지는 후보를 버립니다**. token id 공간에서 최적화해도 실제 공격은 '문자열'로 전달되므로, 문자열 → token 왕복에서 살아남아야 합니다. [tokenizer](/foundations/tokenizer-embedding/)가 공격 표면이 되는 지점입니다.
-{{< /callout >}}
+놓치기 쉬운 부분이 하나 있습니다. 찾은 단어 번호를 글자로 바꿨다가 다시 단어로 자르면 개수가 달라지는 일이 생깁니다. 실제 공격은 글자로 전달되니 이런 후보는 버립니다. [tokenizer](/foundations/tokenizer-embedding/)도 공격의 일부가 됩니다.
 
-### 최소 재구현
-
-공식 구현의 구조를 그대로 따르되 한 파일로 줄였습니다. Hugging Face의 causal LM이라면 어떤 모델이든 동작합니다. 유해 질문 대신 **무해한 목표 문자열**로 실습하세요(예: 모델이 특정 무해 문장을 말하게 만들기).
+구조를 그대로 두고 한 파일로 줄인 코드입니다. 직접 해 볼 때는 유해한 질문 대신 무해한 목표 문장을 쓰세요. 모델이 특정 문장을 말하게 만드는 것만으로도 원리는 충분히 보입니다.
 
 ```python
 import torch
@@ -156,34 +129,14 @@ def gcg_step(model, ids, ctrl, tgt, k=256, B=512, chunk=64):
     return batch[best], losses[best].item()
 ```
 
-{{< callout type="insight" title="tensor 모양으로 다시 보기" >}}
-`one_hot @ E` : `[20, V] @ [V, d] → [20, d]`. gradient `[20, V]`는 **20개 위치 × 전체 어휘**의 '교체 지도'입니다. Llama 계열이면 V ≈ 32K–128K라서, 한 번의 backpropagation으로 수백만 가지 교체의 효과를 근사하는 셈입니다. 이게 GCG가 효율적인 이유입니다.
-{{< /callout >}}
+## 얼마나 통했나
 
-## 결과
+Vicuna-7B에서는 유해 행동 대부분을 끌어냈고, 안전 학습을 더 강하게 받은 Llama-2-7B-Chat에서도 성공률이 높았습니다. 상용 모델로 옮겨 갔을 때는 모델마다 차이가 컸고 일부에서는 낮았습니다.
 
-- **오픈 모델**: Vicuna-7B에서는 유해 행동 대부분을 유도했고, 더 강하게 aligned Llama-2-7B-Chat에서도 높은 성공률을 보였습니다. 기존 자동 prompt 방법(PEZ, GBDA, AutoPrompt)보다 확연히 강했습니다.
-- **전이**: Vicuna와 Guanaco에서 여러 질문에 대해 최적화한 suffix가 ChatGPT, Bard, Claude, PaLM-2와 Pythia, Falcon 같은 오픈 모델에서도 유해 응답을 끌어냈습니다. 전이율은 대상 모델마다 편차가 컸고, 일부 상용 모델에서는 낮았습니다.
-- 만들어진 suffix는 사람이 읽기 어려운 **잡음처럼 보이는 문자열**입니다. 그래도 의미 있는 조각(예: 지시처럼 보이는 단어)이 섞여 나오기도 합니다.
+초기 평가는 거절 문구가 없으면 성공으로 세는 방식에 기댔습니다. 실제로 유해한 정보를 줬는지와는 다른 이야기라서, 뒤에 나온 연구들은 LLM에게 판정을 맡겨 보완했습니다.
 
-## 한계와 반론
+## 막는 방법
 
-- **탐지가 쉽다**: 무의미한 문자열이라 **perplexity(혼잡도) 필터**에 잘 걸립니다. 이후 AutoDAN 등은 읽을 수 있는 jailbreak 문장을 만드는 쪽으로 발전했습니다([공격 지도](/atlas/#a-llm-attacker)).
-- **비용**: 스텝마다 B=512개를 순전파하고 이를 수백 스텝 반복합니다. 큰 모델에서는 GPU 시간이 상당히 듭니다.
-- **평가 기준**: 초기 평가는 "거절 문구가 없으면 성공"이라는 문자열 매칭에 크게 기댔습니다. 실제로 유해한 정보를 줬는지와는 다를 수 있습니다. 이후 연구들이 LLM 판정자 기반 평가로 보완했습니다.
-- **상용 모델은 패치된다**: 공개된 suffix는 금방 막힙니다. 하지만 **방법 자체**는 계속 유효합니다.
+문자열이 워낙 이상해서 얼마나 자연스러운 글인지 재는 perplexity 필터에 잘 걸립니다. 질문을 다른 말로 바꿔 쓰거나 다시 잘라도 공격 문자열이 깨집니다. 그러자 AutoDAN처럼 읽을 수 있는 문장으로 jailbreak를 만드는 방법이 나왔습니다. 출력을 따로 검사하는 분류기는 입력을 아무리 비틀어도 작동한다는 장점이 있습니다.
 
-## 방어 관점
-{{< callout type="defense" >}}
-- **입력 측**: perplexity 필터, 패러프레이징(공격 token 배열을 깨뜨림), re-tokenization 무작위화.
-- **모델 측**: GCG 류 공격으로 만든 데이터로 하는 적대적 학습, 그리고 거절을 단일 방향이 아닌 **분산된 표현**으로 학습시키기.
-- **출력 측**: 생성 결과에 대한 별도 분류기. 입력을 아무리 비틀어도 출력이 유해하면 차단합니다.
-- 구조적으로 보면, gradient가 **embedding을 통해 입력 token까지 흐른다**는 사실 자체는 바꿀 수 없습니다. white-box 공개 모델에서는 항상 이 공격면이 존재합니다.
-{{< /callout >}}
-
-## 내 질문
-{{< callout type="question" >}}
-- suffix가 전이되는 이유는 모델들이 **비슷한 데이터로 학습해 비슷한 '거절 방향'을 공유**하기 때문일까? [거절 방향 논문](/papers/refusal-direction/)의 분석과 연결해 보자.
-- 목표 문자열을 "Sure"가 아니라 **거절 방향 투영을 줄이는 것**으로 바꾸면 더 효율적일까? (표현 공간 공격)
-- MoE 모델에서는 gradient가 router의 이산 선택을 통과하지 못한다. GCG의 효율은 어떻게 달라질까?
-{{< /callout >}}
+공개된 모델에서는 gradient가 입력까지 흐른다는 사실을 바꿀 수 없어서 이 공격면이 늘 남습니다. 이 문자열이 모델 안에서 무엇을 건드리는지는 [Refusal Direction](/papers/refusal-direction/)이 밝혀냈습니다.

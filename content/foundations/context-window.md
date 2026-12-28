@@ -1,7 +1,7 @@
 ---
-title: "Context Window — 1M token을 넣는 것과 쓰는 것은 다르다"
-linkTitle: "Context Window"
-description: "Context window가 무엇이고 왜 비싼지, lost in the middle과 RULER가 보여준 한계, 그리고 긴 context가 여는 공격 표면까지."
+title: "Context window, 많이 넣는다고 잘 읽지는 않는다"
+linkTitle: "Context window"
+description: "모델이 한 번에 보는 글의 길이가 왜 정해져 있고 왜 비싼지 봅니다. 긴 글을 넣었을 때 생기는 성능 문제와 보안 문제도 다룹니다."
 weight: 40
 stage: 4
 icon: "🪟"
@@ -15,22 +15,15 @@ refs:
     - { t: "DeepSeek-V4: Towards Highly Efficient Million-Token Context Intelligence", who: "DeepSeek-AI", y: 2026, arxiv: "2606.19348", notepage: "/papers/deepseek-v4/", note: "1M context를 실용적인 비용으로 만들기 위한 구조 전체." }
 ---
 
-**Context window는 모델이 한 번의 계산에서 볼 수 있는 token의 최대 개수입니다.** 모델에게는 이것이 "지금 눈앞에 펼쳐진 전부"입니다. 대화 기록, system prompt, 첨부한 문서, tool의 결과가 모두 이 안에 들어와야 합니다. 2026년에는 1M token이 흔해졌지만, 넣을 수 있다고 해서 잘 쓰는 것은 아닙니다.
+챗봇에게 지난번에 말했잖아라고 해도 소용이 없습니다. 모델이 볼 수 있는 것은 지금 앞에 펼쳐진 글뿐이기 때문입니다. 이 글의 최대 길이가 context window입니다. 대화 기록, system prompt, 첨부한 문서, tool이 돌려준 결과가 모두 이 안에 들어갑니다.
 
-## 1. 쉬운 비유: 책상과 도서관
+학습하며 외운 weight가 머릿속 지식이라면 context window는 책상입니다. 책상에 펼친 자료는 또렷하게 보이지만 책상 크기만큼만 놓입니다. 대화가 끝나면 책상은 치워집니다. 기억하는 것처럼 보이는 서비스는 필요한 메모를 다음 대화 때 다시 책상에 올려 줍니다.
 
-{{< analogy title="책상 위에 있는 것만 볼 수 있다" >}}
-- **Weight** = 오래전에 공부해서 머릿속에 남은 지식. 넓지만 흐릿하고, 바뀌지 않습니다.
-- **Context window** = 지금 **책상 위**에 펼쳐 둔 자료. 또렷하게 볼 수 있지만 책상 크기만큼만 놓을 수 있습니다.
-
-대화가 끝나면 책상은 치워집니다. "지난번에 말했잖아"가 통하지 않는 이유입니다. 기억하는 것처럼 보이는 서비스는 필요한 메모를 다시 책상에 올려 주는 것뿐입니다.
-{{< /analogy >}}
-
-영어는 대략 token 하나가 단어 0.75개 정도라서 1M token이면 약 75만 단어, 두꺼운 책 여러 권 분량입니다. 한국어는 tokenizer에 따라 차이가 큽니다.
+영어는 token 하나가 단어 0.75개쯤이라 1M token이면 75만 단어, 두꺼운 책 여러 권 분량입니다. 한국어는 tokenizer에 따라 차이가 큽니다.
 
 {{< widget name="context-window" >}}
 
-## 2. 왜 늘리기 어려웠나: 세 가지 비용
+## 길이를 늘리기 어려웠던 이유
 
 | 비용 | 커지는 속도 | 1M token에서 | 해결하려는 기술 |
 |---|---|---|---|
@@ -38,13 +31,11 @@ refs:
 | KV cache | n | Llama 3.1 8B 구조라면 137 GB | [GQA, MLA](/foundations/mla/), 압축 |
 | 위치 정보 | – | 학습 때 못 본 각도 | [RoPE 확장](/foundations/positional-encoding/) |
 
-n이 8배가 되면 KV cache는 8배, attention 점수는 **64배**가 됩니다. 긴 context 경쟁이 곧 attention 구조 경쟁이 된 이유입니다.
+글이 8배 길어지면 KV cache는 8배, attention 점수는 64배가 됩니다. 긴 글을 읽히려면 attention의 구조부터 바꿔야 했습니다.
 
-## 3. 넣을 수 있다 ≠ 쓸 수 있다
+## 가운데 있는 내용은 잘 놓친다
 
-### Lost in the middle
-
-Liu et al.은 문서 여러 개를 넣고 그중 **하나에만** 정답을 둔 다음, 그 위치를 바꿔 가며 성능을 쟀습니다. 결과는 "U-shaped performance curve"였습니다. 정답이 **맨 앞이나 맨 뒤**에 있으면 잘 찾지만, **가운데**에 있으면 놓칩니다.
+Liu et al.은 문서 여러 개를 넣고 그중 하나에만 정답을 둔 다음, 정답의 위치를 옮겨 가며 점수를 쟀습니다. 맨 앞이나 맨 뒤에 있으면 잘 찾았고 가운데에 있으면 놓쳤습니다. 논문 제목이 "Lost in the Middle"입니다.
 
 {{< diagram caption="Lost in the middle의 모양을 보여주는 개념도(실제 측정값 아님). Liu et al. (2023)의 관찰을 바탕으로 새로 그렸습니다." >}}<svg viewBox="0 0 720 210" role="img" aria-label="U자 성능 곡선 개념도">
 <path d="M60 20V165H690" style="fill:none;stroke:var(--border);stroke-width:2"/>
@@ -54,19 +45,13 @@ Liu et al.은 문서 여러 개를 넣고 그중 **하나에만** 정답을 둔 
 <text x="684" y="120" text-anchor="end" style="fill:var(--c-attack);font-size:12.5px">문서를 아예 안 줬을 때 (closed-book)</text>
 <text x="375" y="160" text-anchor="middle" style="fill:var(--primary);font-size:13px;font-weight:700">가운데가 가장 약하다</text></svg>{{< /diagram >}}
 
-당시 GPT-3.5-Turbo는 정답이 가운데 있을 때 **문서를 아예 주지 않은 경우(56.1%)보다도** 나쁜 점수를 내기도 했습니다. 자료를 줬는데 오히려 방해가 된 것입니다.
+당시 GPT-3.5-Turbo는 정답이 가운데 있을 때, 문서를 아예 주지 않은 경우(56.1%)보다 낮은 점수를 내기도 했습니다. 자료를 줬더니 오히려 방해가 됐습니다.
 
-### RULER: 진짜 context 크기 재기
+긴 글 속에 문장 하나를 숨기고 찾게 하는 시험을 needle in a haystack이라고 합니다. 요즘 모델은 거의 다 통과합니다. RULER는 바늘을 여러 개 숨기고, 변수를 따라가게 하고, 단어를 세게 하는 더 어려운 시험입니다. 이 시험에서는 평가한 모델의 절반만 32K에서 쓸 만한 성능을 지켰습니다. 광고에 적힌 길이와 실제로 잘 읽는 길이가 다르다는 뜻입니다.
 
-긴 글 속에 문장 하나를 숨기고 찾게 하는 시험을 *needle in a haystack*이라고 합니다. 이 시험은 이제 거의 모든 모델이 통과합니다. RULER는 더 어렵게 만들었습니다. 바늘을 여러 개 숨기고, 변수를 따라가며 추적하게 하고, 단어를 세게 합니다. 이렇게 재면 많은 모델이 광고한 길이보다 훨씬 일찍 무너집니다. 논문은 평가한 모델 중 **절반만이 32K에서 만족스러운 성능을 유지**했다고 보고합니다.
+prompt를 쓸 때 이 결과를 써먹을 수 있습니다. 중요한 지시는 맨 앞이나 맨 뒤에 두고, 혹시 몰라서 넣는 문서는 빼는 편이 낫습니다. 필요한 내용만 골라 넣는 방법이 [RAG](/foundations/rag-agents/)입니다.
 
-{{< callout type="insight" title="실전 요령" >}}
-- 가장 중요한 지시는 **맨 앞과 맨 뒤**에 둡니다.
-- 관련 없는 문서를 "혹시 몰라서" 넣지 않습니다. 방해물도 비용입니다.
-- 길이가 아니라 **필요한 정보의 밀도**를 늘립니다. [RAG](/foundations/rag-agents/)가 하는 일이 이것입니다.
-{{< /callout >}}
-
-## 4. 2026년 모델에서는
+## 1M token을 감당하는 모델들
 
 | 모델 | Context | 어떻게 가능한가 |
 |---|---|---|
@@ -76,20 +61,14 @@ Liu et al.은 문서 여러 개를 넣고 그중 **하나에만** 정답을 둔 
 | Kimi K3 | 1M | 93 layer 중 69개가 linear attention |
 | DeepSeek-V4-Pro | 1M | token을 4배·128배 압축한 sparse attention |
 
-DeepSeek-V4 보고서는 1M context에서 V3.2와 비교해 token 하나를 만드는 계산이 27%, KV cache가 **10%** 로 줄었다고 밝힙니다. 1M이 숫자 자랑이 아니라 실제로 쓸 수 있는 비용이 되었다는 뜻입니다.
+DeepSeek-V4 보고서는 1M token에서 V3.2와 비교했을 때 단어 하나를 쓰는 계산이 27%, KV cache가 10%로 줄었다고 밝힙니다.
 
-긴 작업을 하는 agent는 그래도 부족합니다. 그래서 오래된 대화를 요약해 다시 넣는 **compaction**이나, 파일에 메모해 두고 필요할 때 읽는 방식을 함께 씁니다.
+오래 일하는 agent에게는 이것도 모자랍니다. 그래서 지난 대화를 요약해 다시 넣거나(compaction), 파일에 적어 두고 필요할 때 읽는 방법을 같이 씁니다.
 
-## 5. 보안에서 context window란
+## 책상 위의 종이에는 출처가 적혀 있지 않다
 
-{{< callout type="attack" title="책상 위의 종이에는 출처가 적혀 있지 않다" >}}
-모델에게 context는 그냥 긴 token 열입니다. system prompt도, 사용자의 말도, 웹에서 가져온 문서도 **같은 통로**로 들어옵니다. 여기서 두 가지 문제가 생깁니다.
+모델에게 context는 그냥 긴 글입니다. 개발자가 쓴 system prompt도, 사용자의 질문도, 웹에서 가져온 문서도 같은 통로로 들어옵니다. 누가 쓴 글인지 구별하는 장치가 구조 안에 없습니다. 여기서 공격 두 가지가 나옵니다.
 
-1. **Indirect prompt injection**: 문서 안에 숨긴 명령을 지시로 착각합니다.
-2. **[Many-shot jailbreaking](/papers/many-shot-jailbreaking/)**: 긴 context를 가짜 대화 수백 개로 채워 거절 습관을 덮어씁니다. context가 길어지면서 **새로 생긴** 공격입니다.
-{{< /callout >}}
+하나는 indirect prompt injection입니다. 문서에 숨긴 명령을 모델이 지시로 착각합니다. 다른 하나는 [many-shot jailbreaking](/papers/many-shot-jailbreaking/)입니다. 긴 context를 가짜 대화 수백 개로 채워서 거절하는 습관을 무너뜨립니다. context가 짧던 시절에는 할 수 없던 공격입니다.
 
-## 정리: 다음에 볼 것
-
-- 긴 context의 메모리 비용: [KV Cache](/foundations/kv-cache/)
-- n²를 줄이는 두 갈래: [Efficient Attention](/foundations/efficient-attention/), [Linear Attention](/foundations/linear-attention/)
+긴 글을 다룰 때 메모리가 얼마나 드는지는 [KV Cache](/foundations/kv-cache/)에서 계산해 봅니다.

@@ -1,0 +1,6 @@
+{{- /* 글 목록 한 줄: 한국어 제목, 한 문장 요약, 원제 */ -}}
+<a class="note-row" href="{{ .RelPermalink }}">
+  <h3>{{ .Params.title_ko | default .Title }}</h3>
+  <p>{{ .Params.tldr | default .Description | default .Summary | markdownify | plainify | htmlUnescape | truncate 130 }}</p>
+  <small>{{ if .Params.title_ko }}{{ .Title | truncate 80 }}{{ with .Params.year }}, {{ . }}{{ end }}{{ else }}{{ .Date.Format "2006년 1월 2일" }}{{ end }}</small>
+</a>

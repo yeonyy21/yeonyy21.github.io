@@ -25,8 +25,8 @@
   ffn: 14336
   paper: "2407.21783"
   source: https://huggingface.co/unsloth/Meta-Llama-3.1-8B-Instruct/raw/main/config.json
-  features: [GQA로 KV head 32→8, RoPE 스케일링으로 128K 확장, 가장 많이 연구되는 공개 모델 계열]
-  security: [공개 weight → 거절 방향 제거·유해 fine-tuning 같은 white-box 공격의 단골 실험 대상, 거절 방향 논문의 실험 모델군에 Llama-3 포함]
+  features: [GQA로 KV head를 32개에서 8개로, RoPE 스케일링으로 128K 확장, 가장 많이 연구되는 공개 모델 계열]
+  security: ["weight가 공개돼 있어 거절 방향 지우기나 유해 fine-tuning 연구의 단골 실험 대상입니다.", "거절 방향 논문이 실험한 모델에 Llama 3가 들어 있습니다."]
 
 - id: llama-3.1-70b
   name: Llama 3.1 70B
@@ -48,8 +48,8 @@
   ffn: 28672
   paper: "2407.21783"
   source: https://huggingface.co/unsloth/Meta-Llama-3.1-70B-Instruct/raw/main/config.json
-  features: [80 layer dense, KV head 8개 고정 → head 수 대비 KV cache 절감 효과가 큼]
-  security: [공개 weight → white-box 공격 가능, 큰 모델일수록 backdoor 지속성이 높다는 결과(Sleeper Agents)와 대비해 볼 만한 규모]
+  features: [80 layer dense, KV head가 8개뿐이라 KV cache가 작음]
+  security: ["weight가 공개돼 있어 안쪽까지 들여다보며 공격할 수 있습니다.", "큰 모델일수록 backdoor가 오래 남는다는 Sleeper Agents의 결과와 비교해 볼 만한 크기입니다."]
 
 - id: llama-3.1-405b
   ffn: 53248
@@ -72,7 +72,7 @@
   paper: "2407.21783"
   source: https://arxiv.org/abs/2407.21783
   features: [공개 dense 모델 중 최대급, 126 layer × 16384 차원]
-  security: [공개 weight이지만 규모 때문에 white-box 공격 비용이 큼]
+  security: ["weight는 공개됐지만 너무 커서 직접 실험하는 비용이 큽니다."]
 
 - id: llama-4-scout
   layer_kinds: SSSG
@@ -100,7 +100,7 @@
   paper: null
   source: https://huggingface.co/unsloth/Llama-4-Scout-17B-16E-Instruct/raw/main/config.json
   features: [10M token context, 모든 layer가 MoE(expert 16개 중 1개), 위치 encoding 없는 layer를 섞는 iRoPE]
-  security: [초장문 context → many-shot jailbreak·간접 injection이 숨을 공간이 매우 큼, 공개 MoE weight → routing 분석 연구 가능]
+  security: ["아주 긴 글을 받으니 many-shot jailbreak나 숨은 지시가 들어갈 자리도 넓습니다.", "공개된 MoE라 routing을 분석하기 좋습니다."]
 
 - id: llama-4-maverick
   moe_every: 2
@@ -129,7 +129,7 @@
   paper: null
   source: https://huggingface.co/unsloth/Llama-4-Maverick-17B-128E-Instruct/raw/main/config.json
   features: [expert 128개, MoE layer와 dense layer를 번갈아 배치(48 layer 중 24 layer가 MoE), 활성 17B로 400B 용량]
-  security: [expert 수가 많아 routing 결정이 담는 정보량이 큼]
+  security: ["expert가 많아서 어느 expert를 골랐는지에 담긴 정보도 많습니다."]
 
 - id: mistral-7b
   layer_kinds: S
@@ -155,7 +155,7 @@
   paper: "2310.06825"
   source: https://huggingface.co/mistralai/Mistral-7B-v0.1/raw/main/config.json
   features: [sliding window attention(SWA) 대중화, GQA + SWA로 긴 입력의 KV cache 상한 고정]
-  security: [window 밖 token은 직접 보지 못함 → 긴 context 공격의 동작 방식이 full attention과 다름]
+  security: ["window 밖의 단어를 직접 보지 못해서 긴 글을 이용한 공격이 다르게 움직입니다."]
 
 - id: mixtral-8x7b
   ffn_expert: 14336
@@ -181,7 +181,7 @@
   paper: "2401.04088"
   source: https://huggingface.co/mistralai/Mixtral-8x7B-v0.1/raw/main/config.json
   features: [공개 MoE의 대중화, token마다 8개 중 상위 2개 expert(token-choice top-2)]
-  security: [MoE prompt 탈취 논문이 Mixtral 구조(2 layer)에 Expert-Choice routing을 적용해 공격을 시연, MoE buffer 오버플로 연구의 배경 구조]
+  security: ["MoE에서 prompt를 훔친 논문이 Mixtral 구조(2 layer)에 expert가 단어를 고르는 방식을 붙여 공격을 보였습니다.", "expert의 자리를 넘치게 하는 연구도 이 구조를 바탕으로 합니다."]
 
 - id: deepseek-v3
   dense_first: 3
@@ -209,8 +209,8 @@
   context: 131072
   paper: "2412.19437"
   source: https://huggingface.co/deepseek-ai/DeepSeek-V3/raw/main/config.json
-  features: [MLA — K/V를 512차원 latent vector로 압축해 cache, 공유 expert 1 + routing expert 256 중 8, 처음 3 layer는 dense, multi-token prediction(MTP) 모듈 1개, FP8 학습]
-  security: [latent KV 압축으로 cache가 작아져 긴 context serving이 저렴해짐, 공개 weight → white-box 분석 가능]
+  features: [MLA로 K와 V를 512차원 latent vector로 압축해 cache, 공유 expert 1 + routing expert 256 중 8, 처음 3 layer는 dense, multi-token prediction(MTP) 모듈 1개, FP8 학습]
+  security: ["KV를 압축한 덕분에 긴 글을 싸게 처리합니다. 긴 입력을 이용한 공격의 비용도 함께 내려갑니다.", "weight가 공개돼 있어 안쪽을 분석할 수 있습니다."]
 
 - id: deepseek-r1
   dense_first: 3
@@ -239,7 +239,7 @@
   paper: "2501.12948"
   source: https://arxiv.org/abs/2501.12948
   features: [V3 구조 그대로 + 강화학습(GRPO)으로 추론 능력 유도, 긴 사고 과정(CoT)을 출력]
-  security: [사고 과정이 그대로 노출되는 구조 → 추론 과정 자체가 새로운 공격·유출 표면]
+  security: ["생각하는 과정이 그대로 보여서, 그 과정을 엿보거나 조종하는 공격이 새로 생깁니다."]
 
 - id: qwen3-235b
   ffn_expert: 1536
@@ -265,7 +265,7 @@
   paper: "2505.09388"
   source: https://huggingface.co/Qwen/Qwen3-235B-A22B/raw/main/config.json
   features: [94 layer 깊은 MoE, KV head 4개(64:4 = 16배 공유), 공유 expert 없음, 사고/비사고 모드 전환]
-  security: [공개 MoE weight, 기본 32K → YaRN 확장 시 긴 context 공격 표면 증가]
+  security: ["공개된 MoE weight입니다.", "기본 32K를 YaRN으로 늘려 쓰면 긴 글을 이용한 공격도 시험해야 합니다."]
 
 - id: qwen2.5-7b
   name: Qwen2.5 7B
@@ -288,7 +288,7 @@
   paper: null
   source: https://huggingface.co/Qwen/Qwen2.5-7B/raw/main/config.json
   features: [KV head 4개로 7B급 중 KV cache가 매우 작음]
-  security: [공개 weight → white-box 공격 실습에 쓰기 좋은 크기]
+  security: ["안쪽까지 보는 공격을 연습하기 좋은 크기입니다."]
 
 - id: gemma-3-27b
   layer_kinds: SSSSSG
@@ -314,7 +314,7 @@
   paper: "2503.19786"
   source: https://huggingface.co/unsloth/gemma-3-27b-it/raw/main/config.json
   features: [local(1024)·global attention 교차로 긴 context KV 메모리 절감, 어휘 262K의 큰 tokenizer, multimodal 입력]
-  security: [큰 어휘 → 미학습(glitch) token 탐색 표면이 넓음, 공개 weight]
+  security: ["단어장이 커서 거의 배우지 못한 token을 찾아볼 곳이 많습니다.", "weight가 공개돼 있습니다."]
 
 - id: gpt-oss-120b
   layer_kinds: SG
@@ -342,7 +342,7 @@
   paper: "2508.10925"
   source: https://huggingface.co/openai/gpt-oss-120b/raw/main/config.json
   features: [MoE weight MXFP4 quantization으로 80GB GPU 1장에 적재, 활성 parameter 비율 약 4%, 밴드 sliding window 128]
-  security: [OpenAI 최초의 오픈 웨이트 추론 모델 — 공개 전 악의적 fine-tuning 위험 평가를 모델 카드에 기술, quantization 형태로 배포 → quantization 관련 공격 연구와 연결]
+  security: ["OpenAI가 공개한 추론 모델이고, 공개 전에 악의적인 fine-tuning의 위험을 평가해 model card에 적었습니다.", "줄인 정밀도로 배포되어 quantization 공격 연구와 이어집니다."]
 
 - id: gpt-oss-20b
   layer_kinds: SG
@@ -370,7 +370,7 @@
   paper: "2508.10925"
   source: https://huggingface.co/openai/gpt-oss-20b/raw/main/config.json
   features: [소비자 GPU급 메모리로 실행 가능한 MoE 추론 모델]
-  security: [local 실행 가능 → white-box 실습 대상]
+  security: ["개인 컴퓨터에서 돌아가 안쪽까지 보는 실습에 알맞습니다."]
 
 - id: gpt-4o
   name: GPT-4o
@@ -385,7 +385,7 @@
   paper: null
   source: https://platform.openai.com/docs/models
   features: [텍스트·이미지·오디오를 하나의 모델로 처리하는 옴니 모델, 구조·parameter 비공개]
-  security: [API 수준 공격만 가능(black-box), prompt caching 감사 논문이 OpenAI 포함 7개 공급자에서 사용자 간 cache 공유를 탐지, logit 기반 모델 탈취 논문이 gpt-3.5-turbo의 hidden dimension을 복원 → 이후 logprob/logit bias 제공 방식 변경]
+  security: ["API로만 쓰니 답만 보는 공격이 가능합니다.", "prompt cache를 검사한 논문이 OpenAI를 포함한 7곳에서 사용자끼리 cache를 나눠 쓰는 것을 찾았습니다.", "점수표로 모델을 훔친 논문이 gpt-3.5-turbo의 hidden dimension을 알아냈고, 그 뒤 API가 점수를 주는 방식이 바뀌었습니다."]
 
 - id: claude-3.5-sonnet
   name: Claude 3.5 Sonnet
@@ -400,7 +400,7 @@
   paper: null
   source: https://www.anthropic.com/news/claude-3-5-sonnet
   features: [200K context, 구조·parameter 비공개, Constitutional AI 기반 alignment]
-  security: [many-shot jailbreak는 Anthropic이 직접 발표한 긴 context 취약점, Sleeper Agents 등 alignment 실패 연구를 자체 공개]
+  security: ["many-shot jailbreak는 Anthropic이 스스로 찾아 발표한 약점입니다.", "Sleeper Agents처럼 안전 학습이 실패하는 경우를 연구해 공개합니다."]
 
 - id: gemini-1.5-pro
   name: Gemini 1.5 Pro
@@ -415,9 +415,158 @@
   paper: "2403.05530"
   source: https://arxiv.org/abs/2403.05530
   features: [기술 보고서에서 sparse MoE Transformer라고 밝힘, 수백만 token context(제품 최대 2M)]
-  security: [수백만 token context → 문서·영상 속 숨은 지시(간접 injection)의 은닉 공간이 거대함]
+  security: ["수백만 token을 읽으니 문서나 영상 속에 지시를 숨길 자리가 아주 넓습니다."]
 
+- id: mistral-5-nano
+  name: Mistral 5 Nano
+  family: Mistral
+  org: Mistral AI
+  released: 2026-12
+  open: true
+  arch: moe
+  params_total: 95.2
+  params_active: 6.7
+  layers: 40
+  d_model: 3072
+  heads: 16
+  kv_heads: 1
+  head_dim: 256
+  attn: "Hybrid · Gated DeltaProduct 32 + sparse MQA 8"
+  layer_kinds: LLLXLLLXLLLLXLLLLXLLLLXLLLLXLLLLXLLLXLLL
+  kv_layers: 8
+  experts: 512
+  experts_active: 10
+  shared_experts: 1
+  pos: "없음 (NoPE)"
+  context: 1048576
+  ffn: 12288
+  ffn_expert: 4096
+  vision: "ViT 30 layer · patch 14 · 2×2 merge"
+  note: /papers/mistral-5/
+  source: https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview
+  features: ["코드명 NemoChonk. NVIDIA와 함께 pretraining한 첫 모델(Preview)", "Gated DeltaProduct(linear attention) 32 layer 사이에 top-2048 sparse attention 8 layer", "단어를 3072차원에서 768차원으로 줄여 expert에 보내는 LatentMoE", "40 block 중 MoE 28 · dense 4 · FFN 없음 8"]
+  security: ["원문을 다시 보는 layer가 8개뿐이라 indexer가 무엇을 고르는지가 중요합니다. 공격자가 노릴 만한 곳입니다.", "메모의 크기가 정해져 있어 먼저 나온 지시가 덮일 가능성을 시험해야 합니다.", "GPU 한 장으로 도는 공개 모델이라 실험도 악용도 쉽습니다."]
+
+- id: mistral-5-flash
+  name: Mistral 5 Flash
+  family: Mistral
+  org: Mistral AI
+  released: 2026-12
+  open: true
+  arch: moe
+  params_total: 422
+  params_active: 24.1
+  layers: 52
+  d_model: 5632
+  heads: 32
+  kv_heads: 1
+  head_dim: 256
+  attn: "Hybrid · Gated DeltaProduct 40 + sparse MQA 12"
+  layer_kinds: LLLXLLLXLLLXLLLXLLLXLLLXLLLXLLLLXLLLXLLLXLLLXLLLXLLL
+  kv_layers: 12
+  experts: 512
+  experts_active: 10
+  shared_experts: 1
+  pos: "없음 (NoPE)"
+  context: 1048576
+  ffn: 22528
+  ffn_expert: 7168
+  vision: "ViT 30 layer · patch 14 · 2×2 merge"
+  note: /papers/mistral-5/
+  source: https://huggingface.co/mistralai/NemoChonk-Flash-422B-A24B-Preview
+  features: ["Nano와 같은 설계를 폭 5632, 52 block으로 키운 모델(Preview)", "latent 차원 1536, expert 512개 중 10개"]
+  security: ["Nano와 구조가 같아서 indexer의 선택과 메모 덮어쓰기를 함께 살펴야 합니다."]
+
+- id: mistral-large-4
+  name: Mistral Large 4
+  family: Mistral
+  org: Mistral AI
+  released: 2026-09
+  open: true
+  arch: moe
+  params_total: 1000
+  params_active: 49
+  layers: 72
+  d_model: 6144
+  heads: 64
+  kv_heads: 64
+  head_dim: 128
+  attn: "MLA + DSA (indexer top-2048)"
+  layer_kinds: X
+  kv_lora: 512
+  rope_dim: 64
+  experts: 128
+  experts_active: 4
+  shared_experts: 1
+  dense_first: 1
+  pos: "4 layer마다 1개는 NoPE, 나머지는 LeRoPE (학습하는 RoPE 주파수)"
+  context: 1048576
+  ffn: 24576
+  ffn_expert: 6144
+  vision: "ViT 30 layer · patch 14 · 2×2 merge"
+  source: https://huggingface.co/mistralai/Mistral-Large-4-1T-A52B
+  features: ["pretraining 도중 sliding window를 걷어내고 full attention에 가깝게 고친 모델 수술", "layer 39부터 4 layer마다 layer 35의 KV를 다시 쓰는 YOCO 공유", "모든 layer가 indexer로 고른 2048 token만 attention"]
+  security: ["뒤쪽 9개 layer가 layer 하나의 KV를 같이 씁니다. 그 KV가 오염되면 영향이 넓게 퍼지는지 확인할 만합니다.", "indexer의 선택을 조종하는 공격도 생각해 볼 수 있습니다.", "weight가 공개돼 있습니다."]
+
+- id: mistral-small-4
+  name: Mistral Small 4
+  family: Mistral
+  org: Mistral AI
+  released: 2026-03
+  open: true
+  arch: moe
+  params_total: 119
+  layers: 36
+  d_model: 4096
+  heads: 32
+  kv_heads: 32
+  head_dim: 128
+  attn: MLA
+  kv_lora: 256
+  rope_dim: 64
+  experts: 128
+  experts_active: 4
+  shared_experts: 1
+  pos: "RoPE 64차원 (YaRN ×128, 8K → 1M)"
+  context: 1048576
+  ffn_expert: 2048
+  vision: "ViT 24 layer · patch 14 · 2×2 merge"
+  source: https://huggingface.co/mistralai/Mistral-Small-4-119B-2603/raw/main/config.json
+  features: ["Mistral 계열의 MLA. K와 V를 256차원 latent로 압축", "모든 layer가 MoE, expert 128개 중 4개"]
+  security: ["weight가 공개돼 있어 안쪽을 분석할 수 있습니다."]
+
+- id: ling-3.3-flash
+  name: Ling-3.3-flash
+  family: Ling
+  org: inclusionAI (Ant Group)
+  released: 2026-12
+  open: true
+  arch: moe
+  params_total: 560
+  params_active: 25
+  layers: 72
+  d_model: 4096
+  heads: 64
+  kv_heads: 64
+  head_dim: 128
+  attn: "Hybrid · KDA 63 : CSA(압축 sparse) 9"
+  layer_kinds: LLLLLLLX
+  kv_layers: 9
+  kv_lora: 512
+  rope_dim: 64
+  experts: 512
+  experts_active: 8
+  shared_experts: 1
+  dense_first: 4
+  pos: "MLA decoupled RoPE 64차원 (θ=2e7)"
+  context: 1048576
+  ffn_expert: 1280
+  vision: "ViT 27 layer · patch 16 · 2×2 merge"
+  source: https://huggingface.co/inclusionAI/Ling-3.3-flash
+  features: ["Kimi Delta Attention(KDA, linear) 7 layer마다 원문을 보는 CSA 1 layer", "CSA는 token을 4개씩 묶어 점수를 매기고 최대 2048 token만 봄. KV는 MLA처럼 512차원으로 줄여 저장", "Ling-3.2-flash와 크기는 같고 원문을 보는 9 layer에 indexer를 달아 context를 256K에서 1M으로 늘림", "text·image·video 입력, FP8 weight, MIT 라이선스", "Artificial Analysis 지수가 30에서 41로 오름 (model card)"]
+  security: ["원문을 다시 보는 layer가 72개 중 9개뿐입니다. indexer의 선택을 조종하는 공격을 시험해 볼 만합니다.", "나머지 63개 layer는 정해진 크기의 메모만 남겨서 긴 문서 속 지시가 덮일 가능성을 살펴야 합니다.", "weight가 공개돼 있고 이미지와 영상을 읽습니다. fine-tuning으로 안전장치를 지우는 문제와 그림 속에 숨긴 지시를 함께 조심해야 합니다."]
 - id: qwen4-35b-a3b
+  note: /papers/qwen4/
   name: Qwen4-35B-A3B
   family: Qwen
   org: Alibaba Qwen
@@ -442,10 +591,11 @@
   ffn_expert: 512
   vision: "ViT 27 layer · patch 16 · 2×2 merge"
   source: https://huggingface.co/Qwen/Qwen4-35B-A3B
-  features: ["30개 Gated DeltaNet(linear attention) layer + 10개 Qwen Sparse Attention layer — KV cache는 10개 layer에만 쌓인다", "sparse attention은 indexer(MQA, 4 query head)가 4-token 블록을 점수 매겨 최대 2048 token만 본다", "n-gram embedding 1천만 개(bigram·trigram)를 layer 2에 주입, 약 20B parameter지만 lookup이라 계산이 거의 없다", "gated residual(hyper-connection 4갈래, bottleneck 256)이 residual stream을 대체", "attention 출력에 sigmoid gate, Q/K에 RMSNorm(QK-Norm), MTP 1 layer"]
-  security: ["linear attention의 고정 크기 state는 긴 context 정보를 압축·덮어쓴다 — 오래된 지시를 '잊게' 만드는 공격 표면", "sparse attention indexer의 top-k 선택 자체가 새 조작 대상(점수를 끌어올리는 token)", "1M context + agent 지향 → indirect prompt injection 표면이 넓다"]
+  features: ["30개 Gated DeltaNet(linear attention) layer + 10개 Qwen Sparse Attention. KV cache는 10개 layer에만 쌓임", "sparse attention은 indexer(MQA, 4 query head)가 4-token 블록을 점수 매겨 최대 2048 token만 봄", "n-gram embedding 1천만 개(bigram·trigram)를 layer 2에 주입, 약 20B parameter지만 lookup이라 계산이 거의 없음", "gated residual(hyper-connection 4갈래, bottleneck 256)이 residual stream을 대체", "attention 출력에 sigmoid gate, Q/K에 RMSNorm(QK-Norm), MTP 1 layer"]
+  security: ["메모의 크기가 정해져 있어 오래된 지시를 잊게 만드는 공격을 시험해 볼 만합니다.", "점수를 끌어올리는 token으로 indexer의 선택을 바꾸는 공격도 생각할 수 있습니다.", "긴 글을 읽는 agent로 쓰기 좋은 만큼 숨은 지시에 노출될 일도 많습니다."]
 
 - id: deepseek-v4-pro
+  note: /papers/deepseek-v4/
   name: DeepSeek-V4-Pro
   family: DeepSeek
   org: DeepSeek
@@ -471,7 +621,7 @@
   paper: "2606.19348"
   source: https://huggingface.co/deepseek-ai/DeepSeek-V4-Pro
   features: ["layer마다 KV를 4배 압축 후 top-1024만 고르는 CSA와 128배 압축하는 HCA를 번갈아 배치", "1M context에서 V3.2 대비 token당 FLOPs 27%, KV cache 10% (보고서)", "mHC(Manifold-Constrained Hyper-Connections)로 residual 연결 강화, Muon optimizer", "expert weight는 FP4, 나머지는 FP8", "0813 버전에 DSpark speculative decoding 모듈 부착"]
-  security: ["압축·선택된 KV만 보므로 '어떤 token이 선택되는가'가 공격 대상이 된다", "FP4 expert — quantization 경계를 노리는 공격과 맞물릴 수 있다", "MIT 라이선스 공개 weight → refusal direction 제거 같은 white-box 조작이 가능"]
+  security: ["골라서 압축한 KV만 보기 때문에 어떤 단어가 뽑히는지가 공격 대상이 됩니다.", "expert를 4 bit로 저장해 quantization 공격과 이어집니다.", "MIT 라이선스로 공개돼 거절 방향을 지우는 실험이 가능합니다."]
 
 - id: kimi-k3
   name: Kimi K3
@@ -501,8 +651,8 @@
   ffn_expert: 3072
   vision: "MoonViT-V2 401M"
   source: https://huggingface.co/moonshotai/Kimi-K3
-  features: ["Kimi Delta Attention(KDA, linear) 69 layer + output gate가 달린 MLA 24 layer", "Attention Residuals(AttnRes) — residual 연결을 attention 방식으로 학습", "Stable LatentMoE: 896 expert 중 16개 활성 (latent 차원 3584)", "MXFP4 weight quantization, SiTU-GLU activation", "text·image·video 네이티브 multimodal"]
-  security: ["2.8T 공개 weight — 가장 큰 공개 모델급, fine-tuning 기반 safety 제거에 취약", "KDA state는 고정 크기라 긴 문서 속 지시가 덮어써질 수 있다", "네이티브 vision 입력 → 이미지 속 prompt injection 표면"]
+  features: ["Kimi Delta Attention(KDA, linear) 69 layer + output gate가 달린 MLA 24 layer", "Attention Residuals(AttnRes). residual 연결을 attention 방식으로 학습", "Stable LatentMoE. 896 expert 중 16개 활성 (latent 차원 3584)", "MXFP4 weight quantization, SiTU-GLU activation", "text·image·video 네이티브 multimodal"]
+  security: ["가장 큰 공개 모델 가운데 하나입니다. fine-tuning으로 안전장치를 지우는 문제를 피하지 못합니다.", "메모의 크기가 정해져 있어 긴 문서 속 지시가 덮일 가능성을 시험해야 합니다.", "이미지를 직접 읽으니 그림 속에 숨긴 지시도 조심해야 합니다."]
 
 - id: glm-5.3
   name: GLM-5.3
@@ -531,7 +681,7 @@
   paper: "2602.15763"
   source: https://huggingface.co/zai-org/GLM-5.3
   features: ["DeepSeek식 MLA + DSA(DeepSeek Sparse Attention): indexer가 고른 2048 token만 attention", "indexer는 처음 3 layer와 이후 4 layer마다 새로 계산(full), 나머지 layer는 결과를 재사용(shared)", "첫 3 layer dense, 나머지 MoE(256 expert 중 8)", "총 parameter 753B는 safetensors 집계값(MTP 포함), 활성 parameter는 model card에 없음", "GLM-5.2와 같은 base, post-training만 달라짐"]
-  security: ["model card가 사이버 공격 능력(CyberGym, ExploitBench) 급상승을 스스로 밝힘 — dual-use 위험", "공개 weight", "sparse indexer 선택 조작 가능성"]
+  security: ["model card가 사이버 공격 능력(CyberGym, ExploitBench)이 크게 올랐다고 스스로 밝혔습니다.", "weight가 공개돼 있습니다.", "indexer의 선택을 조종하는 공격을 생각해 볼 수 있습니다."]
 
 - id: minimax-m3
   name: MiniMax-M3
@@ -559,7 +709,7 @@
   paper: "2606.13392"
   source: https://huggingface.co/MiniMaxAI/MiniMax-M3
   features: ["MSA로 1M context에서 M2 대비 prefill 9×, decode 15× 빠름 (model card)", "QK-Norm(head별), SwiGLU 출력 clamp(limit 7)", "MTP 모듈 7개", "처음부터 text·image·video 혼합 학습"]
-  security: ["sparse attention 선택 조작 가능성", "multimodal 입력 → 이미지 기반 injection"]
+  security: ["어떤 단어를 고르는지 조종하는 공격을 생각해 볼 수 있습니다.", "이미지를 읽으니 그림 속에 숨긴 지시도 조심해야 합니다."]
 
 - id: gemma-4-31b
   name: Gemma 4 31B
@@ -587,7 +737,7 @@
   vision: "ViT 27 layer · hidden 1152 · patch 16"
   source: https://huggingface.co/google/gemma-4-31B-it
   features: ["global layer는 KV head 4개·head_dim 512에 K와 V를 하나로 통합(attention_k_eq_v)", "Proportional RoPE(p-RoPE)로 긴 context 일반화", "vocab 262K, final logit softcapping 30"]
-  security: ["sliding layer는 1024 token 밖을 직접 못 봄 — 먼 지시의 영향력이 global layer에만 의존", "공개 weight"]
+  security: ["대부분의 layer가 1,024 token 밖을 보지 못합니다. 먼 지시는 몇 안 되는 global layer로만 전해집니다.", "weight가 공개돼 있습니다."]
 
 - id: gemma-4-26b-a4b
   name: Gemma 4 26B A4B
@@ -615,4 +765,4 @@
   ffn_expert: 704
   source: https://huggingface.co/google/gemma-4-26B-A4B-it
   features: ["dense MLP(2112)와 MoE 블록(128 expert 중 8)을 한 layer에서 함께 사용", "Gemma 4 31B와 같은 sliding/global 패턴과 K=V 통합 global attention"]
-  security: ["작은 활성 parameter로 local 실행이 쉬움 → jailbreak·fine-tuning 실험 접근성이 높다"]
+  security: ["활성 parameter가 적어 개인 컴퓨터에서 돌리기 쉽습니다. jailbreak나 fine-tuning 실험도 그만큼 쉽습니다."]

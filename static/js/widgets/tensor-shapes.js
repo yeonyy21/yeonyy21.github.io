@@ -1,6 +1,6 @@
 // tensor 모양 추적기: Transformer 블록 한 번을 지나며 tensor가 어떻게 변하는지
 W.register("tensor-shapes", (host, opts) => {
-  W.head(host, "tensor 모양 추적기 — 블록 하나를 통과하는 여정", "실제 config 기반");
+  W.head(host, "block 하나를 지나는 tensor의 모양", "실제 config 기반");
   const models = W.models().filter((m) => m.layers);
   let m = models.find((x) => x.id === (opts.preset || "llama-3.1-8b")) || models[0];
   let B = 1, T = 2048, step = 0, timer = null;
@@ -8,9 +8,9 @@ W.register("tensor-shapes", (host, opts) => {
   W.select(ctl, { label: "모델", value: m.id, options: models.map((x) => ({ v: x.id, t: x.name })), on: (v) => { m = models.find((x) => x.id === v); draw(); } });
   W.slider(ctl, { label: "batch B", min: 1, max: 32, value: B, on: (v) => { B = v; draw(); } });
   W.slider(ctl, { label: "seq T", min: 6, max: 17, value: 11, fmt: (v) => 2 ** v, on: (v) => { T = 2 ** v; draw(); } });
-  const play = W.button(ctl, "▶ 자동 재생", (b) => {
-    if (timer) { clearInterval(timer); timer = null; b.textContent = "▶ 자동 재생"; return; }
-    b.textContent = "⏸ 정지"; timer = setInterval(() => { step = (step + 1) % steps().length; draw(); }, 1600);
+  const play = W.button(ctl, "자동 재생", (b) => {
+    if (timer) { clearInterval(timer); timer = null; b.textContent = "자동 재생"; return; }
+    b.textContent = "정지"; timer = setInterval(() => { step = (step + 1) % steps().length; draw(); }, 1600);
   });
   const strip = host.appendChild(W.h("div", { class: "w-tokens", style: "margin:8px 0" }));
   const stage = host.appendChild(W.h("div"));
@@ -25,7 +25,7 @@ W.register("tensor-shapes", (host, opts) => {
       { n: "embedding", s: [B, T, d], ax: ["B", "T", "d_model"], d: `E[id] lookup으로 각 token이 ${d}차원 vector가 된다. 이것이 residual stream의 시작.` },
       { n: "Q projection", s: [B, h, T, dh], ax: ["B", "heads", "T", "d_head"], d: `x·W_Q 후 ${h}개 head로 쪼갠다(${h}×${dh}).` },
       { n: "K/V projection", s: [B, kv, T, dh], ax: ["B", "kv_heads", "T", "d_head"], d: m.attn === "MLA" ? `MLA는 K/V를 ${m.kv_lora}차원 latent vector로 압축해 cache하고, 계산할 때 head별로 복원한다.` : `${m.attn}: K/V head는 ${kv}개뿐(Q ${h}개가 ${h / kv}개씩 공유). 이 tensor가 KV cache에 쌓인다.` },
-      { n: "점수 QKᵀ", s: [B, h, T, T], ax: ["B", "heads", "T(query)", "T(key)"], d: "모든 token 쌍의 유사도. 길이에 대해 O(T²) — context가 길어질수록 폭발한다." },
+      { n: "점수 QKᵀ", s: [B, h, T, T], ax: ["B", "heads", "T(query)", "T(key)"], d: "모든 token 쌍의 유사도. 길이에 대해 O(T²)라서 글이 길어지면 폭발합니다." },
       { n: "softmax·V", s: [B, h, T, dh], ax: ["B", "heads", "T", "d_head"], d: "확률 weight로 V를 섞는다. 공격자 token이 weight를 가져가면 정보 흐름을 장악한다." },
       { n: "W_O + 잔차", s: [B, T, d], ax: ["B", "T", "d_model"], d: "head를 이어 붙여 다시 d_model로 projection하고, residual stream에 더한다: x ← x + Attn(x)." },
       { n: moe ? "MoE FFN" : "FFN 업", s: moe ? [B, T, m.experts_active, m.ffn_expert || ff] : [B, T, ff], ax: moe ? ["B", "T", "top-k expert", "d_expert"] : ["B", "T", "d_ff"], d: moe ? `router가 ${m.experts}개 중 ${m.experts_active}개 expert를 골라 각 expert의 FFN만 실행한다.` : `d_model → ${ff}로 넓혔다가(SwiGLU) 다시 줄인다. parameter의 대부분이 여기에.` },

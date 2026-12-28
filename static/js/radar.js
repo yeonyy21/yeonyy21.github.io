@@ -51,7 +51,7 @@
     const n = tgtCount[g.dataset.id] || 0;
     g.style.setProperty("--heat", Math.sqrt(n / maxT));
     g.addEventListener("click", () => toggle("targets", g.dataset.id));
-    g.addEventListener("mousemove", (e) => VizTip.show(`<b>${g.querySelector("title").textContent.split(" — ")[0]}</b>최근 논문 ${n}편 — 클릭해서 필터`, e));
+    g.addEventListener("mousemove", (e) => VizTip.show(`<b>${g.querySelector("title").textContent.split(" — ")[0]}</b>최근 논문 ${n}편. 누르면 이 부위의 논문만 보입니다`, e));
     g.addEventListener("mouseleave", () => VizTip.hide());
   });
 

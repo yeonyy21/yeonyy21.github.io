@@ -4,24 +4,15 @@
 {{- $all := .CurrentSection.RegularPages.ByWeight -}}
 {{- $idx := 0 -}}{{- range $i, $x := $all }}{{ if eq $x.RelPermalink $p.RelPermalink }}{{ $idx = $i }}{{ end }}{{ end -}}
 {{- $cm := partial "class-meta.html" . -}}
+{{- $stages := partial "stages.html" . -}}
 <div class="read-progress" aria-hidden="true"><span id="read-progress"></span></div>
 <article class="post-single found-single">
   <header class="post-header">
-    {{ partial "breadcrumbs.html" . }}
-    <div class="eyebrow">FOUNDATIONS · STOP {{ printf "%02d" (add $idx 1) }} / {{ len $all }}</div>
-    <h1 class="post-title"><span class="found-icon">{{ .Params.icon }}</span> {{ .Title }}</h1>
+    <p class="post-kicker"><a href="{{ .CurrentSection.RelPermalink }}">기초</a> · {{ (index $stages (printf "%v" (cond (isset .Params "stage") .Params.stage 1))).t }}</p>
+    <h1 class="post-title">{{ .Title }}</h1>
     {{- with .Description }}<div class="post-description">{{ . }}</div>{{ end }}
-    <div class="stop-dots" aria-label="로드맵 진행">
-      {{- range $i, $x := $all }}<a href="{{ $x.RelPermalink }}" class="{{ if eq $i $idx }}here{{ else if lt $i $idx }}past{{ end }}" title="{{ $x.Title }}"></a>{{ end }}
-    </div>
+    <p class="post-facts">{{ .ReadingTime }}분 정도 읽습니다{{ with .Params.widgets }} · 직접 움직여 보는 그림 {{ len . }}개{{ end }}</p>
   </header>
-
-  {{- if $comps }}
-  <figure class="found-where card">
-    {{ partial "arch-diagram.html" (dict "mode" "mini" "highlight" $comps "id" "found-arch-mini" "tone" "here") }}
-    <figcaption class="mono muted">📍 지금 배우는 부위 — {{ range $i, $c := $comps }}{{ if $i }}, {{ end }}{{ range first 1 (where hugo.Data.components "id" $c) }}{{ .ko }}{{ end }}{{ end }}</figcaption>
-  </figure>
-  {{- end }}
 
   {{- if (.Param "ShowToc") }}{{ partial "toc.html" . }}{{ end }}
   <div class="post-content md-content">{{ partial "anchored_headings.html" .Content }}</div>
@@ -32,22 +23,19 @@
   {{- range hugo.Data.attacks }}{{ if intersect .targets $comps }}{{ $hits = $hits | append . }}{{ end }}{{ end -}}
   {{- if $hits }}
   <section class="sec-perspective">
-    <div class="sec-title"><h2>🛡 보안 관점 — 이 부위를 노리는 공격</h2><a href="{{ "atlas/" | relURL }}">공격 지도 →</a></div>
+    <div class="sec-title"><h2>여기를 노리는 공격</h2><a href="{{ "atlas/" | relURL }}">공격 지도에서 전체 보기</a></div>
+    <figure class="found-where">
+      {{ partial "arch-diagram.html" (dict "mode" "mini" "highlight" $comps "id" "found-arch-mini" "tone" "here") }}
+      <figcaption>진하게 표시한 곳이 이 글에서 다룬 {{ range $i, $c := $comps }}{{ if $i }}, {{ end }}{{ range first 1 (where hugo.Data.components "id" $c) }}{{ .ko }}{{ end }}{{ end }}입니다.</figcaption>
+    </figure>
     {{- range $comps }}{{ range first 1 (where hugo.Data.components "id" .) }}
-    <div class="surface-why card" style="--accent: var(--c-attack)">
-      <div class="eyebrow">WHY VULNERABLE · {{ .ko }}</div>
-      <p>{{ .surface }}</p>
-    </div>
+    <p class="surface-why"><b>{{ .ko }}</b> {{ .surface }}</p>
     {{- end }}{{ end }}
-    <div class="grid c2">
+    <ul class="attack-list">
       {{- range $hits }}{{ $v := index $cm .class }}
-      <a class="card attack-mini" href="{{ printf "/atlas/#a-%s" .id | relURL }}" style="--accent: {{ $v.color | safeCSS }}">
-        <div class="ac-top"><span class="chip" style="--chip: {{ $v.color | safeCSS }}">{{ $v.icon }} {{ $v.ko }}</span><span class="mono muted">{{ .owasp }}</span></div>
-        <h4>{{ .ko }}</h4>
-        <p>{{ .mechanism }}</p>
-      </a>
+      <li><a href="{{ printf "/atlas/#a-%s" .id | relURL }}"><b>{{ .ko }}</b><span class="kind" style="--chip: {{ $v.color | safeCSS }}">{{ $v.ko }}</span><p>{{ .mechanism }}</p></a></li>
       {{- end }}
-    </div>
+    </ul>
   </section>
   {{- end }}
 
@@ -55,14 +43,14 @@
   {{- range where site.RegularPages "Section" "papers" }}{{ if and (not .Params.guide) (intersect (.Params.targets | default slice) $comps) }}{{ $notes = $notes | append . }}{{ end }}{{ end -}}
   {{- with $notes }}
   <section>
-    <div class="sec-title"><h2>📝 이 부위를 다룬 논문 노트</h2></div>
-    <div class="grid c2">{{ range . }}{{ partial "paper-card.html" . }}{{ end }}</div>
+    <div class="sec-title"><h2>이어서 읽을 논문 노트</h2></div>
+    <div class="note-list">{{ range first 5 . }}{{ partial "note-row.html" . }}{{ end }}</div>
   </section>
   {{- end }}
 
-  <nav class="stop-nav">
-    {{- if gt $idx 0 }}{{ with index $all (sub $idx 1) }}<a class="card" href="{{ .RelPermalink }}"><span class="muted mono">← 이전 정거장</span><b>{{ .Params.icon }} {{ .Title }}</b></a>{{ end }}{{ else }}<span></span>{{ end }}
-    {{- if lt (add $idx 1) (len $all) }}{{ with index $all (add $idx 1) }}<a class="card next" href="{{ .RelPermalink }}"><span class="muted mono">다음 정거장 →</span><b>{{ .Params.icon }} {{ .Title }}</b></a>{{ end }}{{ end }}
+  <nav class="stop-nav" aria-label="앞뒤 글">
+    {{- if gt $idx 0 }}{{ with index $all (sub $idx 1) }}<a href="{{ .RelPermalink }}"><span>이전 글</span><b>{{ .Title }}</b></a>{{ end }}{{ else }}<span></span>{{ end }}
+    {{- if lt (add $idx 1) (len $all) }}{{ with index $all (add $idx 1) }}<a class="next" href="{{ .RelPermalink }}"><span>다음 글</span><b>{{ .Title }}</b></a>{{ end }}{{ end }}
   </nav>
 </article>
 {{- end }}

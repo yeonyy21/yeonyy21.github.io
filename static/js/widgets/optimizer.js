@@ -1,6 +1,6 @@
 // optimizer 비교 — 같은 출발점에서 SGD / Momentum / Adam 궤적
 W.register("optimizer", (host) => {
-  W.head(host, "Optimizer 경주 — 같은 산, 다른 걸음", "2차원 toy · 실제 loss 아님");
+  W.head(host, "Optimizer 달리기 시합", "2차원 toy · 실제 loss 아님");
   const C = W.colors();
   const LAND = {
     valley: { t: "좁은 골짜기", f: (x, y) => 0.5 * x * x + 10 * y * y, g: (x, y) => [x, 20 * y], s: [-3.6, 1.5], lr: 0.08, min: [0, 0], b: [-4, 4, -2, 2] },
@@ -14,7 +14,7 @@ W.register("optimizer", (host) => {
   W.slider(ctl, { label: "learning rate", min: 0.1, max: 2, step: 0.05, value: 1, fmt: (v) => "×" + v.toFixed(2), on: (v) => { lrMul = v; full(); } });
   W.slider(ctl, { label: "momentum β", min: 0, max: 0.98, step: 0.02, value: 0.9, fmt: (v) => v.toFixed(2), on: (v) => { beta = v; full(); } });
   W.slider(ctl, { label: "step 수", min: 5, max: 200, step: 5, value: 60, on: (v) => { steps = v; full(); } });
-  W.button(ctl, "▶ 다시 달리기", () => play());
+  W.button(ctl, "다시 달리기", () => play());
   const stage = host.appendChild(W.h("div"));
   const out = host.appendChild(W.h("div", { class: "w-out" }));
   W.note(host, "색이 진할수록 loss가 낮습니다. <b>좁은 골짜기</b>에서 learning rate를 올리면 SGD가 벽을 오가다 튕겨 나갑니다. <b>saddle point</b>는 한 방향으로는 바닥, 다른 방향으로는 꼭대기인 지점이라 gradient가 거의 0이 됩니다. Adam은 방향마다 보폭을 맞추기 때문에 여기서 빨리 빠져나옵니다.");

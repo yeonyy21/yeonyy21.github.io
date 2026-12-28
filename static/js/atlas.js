@@ -10,7 +10,7 @@
   const F = { class: new Set(), phase: new Set(), access: new Set() };
   let selected = null;
 
-  const accessKo = { white: "⬜ white-box", gray: "◧ gray-box", black: "⬛ black-box" };
+  const accessKo = { white: "white-box", gray: "gray-box", black: "black-box" };
   const phaseKo = { training: "학습 시점", deployment: "배포 시점", inference: "추론 시점" };
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const active = () => F.class.size + F.phase.size + F.access.size > 0;
@@ -39,15 +39,15 @@
   function attackHTML(a) {
     const cm = D.classes[a.class];
     const papers = a.papers.map((p) => `<li><a href="${p.id ? "https://arxiv.org/abs/" + p.id : p.url}" target="_blank" rel="noopener">${esc(p.t)}</a> <span class="mono muted">${p.y}</span></li>`).join("");
-    const note = a.note && D.notes[a.note] ? `<a class="btn primary" href="${D.notes[a.note].url}">📝 해부 노트</a>` : "";
+    const note = a.note && D.notes[a.note] ? `<a class="btn primary" href="${D.notes[a.note].url}">노트 읽기</a>` : "";
     return `<div class="panel-attack">
-      <div class="chips"><span class="chip" style="--chip:${cm.color}">${cm.icon} ${cm.ko}</span><span class="chip">${accessKo[a.access]}</span><span class="chip">${phaseKo[a.phase]}</span><span class="chip mono">${a.owasp}</span></div>
+      <div class="chips"><span class="chip" style="--chip:${cm.color}">${cm.ko}</span><span class="chip">${accessKo[a.access]}</span><span class="chip">${phaseKo[a.phase]}</span><span class="chip mono">${a.owasp}</span></div>
       <h4>${esc(a.ko)} <small class="mono muted">${esc(a.en)}</small></h4>
       <p>${esc(a.mechanism)}</p>
-      <p class="root"><b>🧬 구조적 원인</b> ${esc(a.root)}</p>
+      <p class="root"><b>왜 약한가</b> ${esc(a.root)}</p>
       <ul>${papers}</ul>
-      <div class="chips">${a.defenses.map((d) => `<span class="chip" style="--chip:var(--c-defense)">🛡 ${esc(d)}</span>`).join("")}</div>
-      <div class="panel-foot">${note}<a class="btn" href="#a-${a.id}">카탈로그에서 보기 ↓</a></div>
+      <div class="chips">${a.defenses.map((d) => `<span class="chip" style="--chip:var(--c-defense)">${esc(d)}</span>`).join("")}</div>
+      <div class="panel-foot">${note}<a class="btn" href="#a-${a.id}">목록에서 보기</a></div>
     </div>`;
   }
 
@@ -58,10 +58,10 @@
     panel.innerHTML = `
       <div class="panel-h g-${c.group}"><i class="dotc"></i><div><div class="eyebrow">${esc(c.en)}</div><h3>${esc(c.ko)}</h3></div></div>
       <p class="panel-desc">${esc(c.desc)}</p>
-      <div class="panel-why"><b>WHY VULNERABLE · 구조적으로 왜 취약한가</b>${esc(c.surface)}</div>
+      <div class="panel-why"><b>왜 약한가</b>${esc(c.surface)}</div>
       <div class="sec-title" style="margin:18px 0 4px"><h2 style="font-size:17px">이 부위를 노리는 공격 ${list.length}${list.length !== all ? ` / ${all}` : ""}</h2></div>
-      ${list.length ? list.map(attackHTML).join("") : `<p class="muted">${all ? "현재 필터에 맞는 공격이 없어요." : "아직 등록된 공격이 없어요. 레이더에서 새 논문을 찾아보세요."}</p>`}
-      <div class="panel-foot"><a class="btn" href="${c.page}">🧬 ${esc(c.ko)} 구조 배우기 →</a></div>`;
+      ${list.length ? list.map(attackHTML).join("") : `<p class="muted">${all ? "고른 조건에 맞는 공격이 없습니다." : "아직 정리한 공격이 없습니다."}</p>`}
+      <div class="panel-foot"><a class="btn" href="${c.page}">${esc(c.ko)} 구조부터 읽기</a></div>`;
     panel.scrollTop = 0;
   }
 
@@ -80,7 +80,7 @@
     const g = e.target.closest(".comp");
     if (!g) return VizTip.hide();
     const c = comps[g.dataset.id];
-    VizTip.show(`<b>${esc(c.ko)} · ${esc(c.en)}</b>${esc(c.desc)}<br><span class="mono" style="color:var(--c-attack)">⚔ 공격 ${g.dataset.count}건 — 클릭해서 보기</span>`, e);
+    VizTip.show(`<b>${esc(c.ko)} · ${esc(c.en)}</b>${esc(c.desc)}<br><span class="mono" style="color:var(--c-attack)">공격 ${g.dataset.count}건</span>`, e);
   });
   svg.addEventListener("mouseleave", () => VizTip.hide());
 

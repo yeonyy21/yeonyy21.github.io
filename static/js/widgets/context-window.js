@@ -1,7 +1,7 @@
 // context window 구성 + O(n²) 비용 + many-shot 개념도
 W.register("context-window", (host, opts) => {
   const many = opts.mode === "manyshot";
-  W.head(host, many ? "many-shot jailbreak — context를 가짜 대화로 채우기" : "context window — 한정된 token 예산", many ? "구성은 계산 · 곡선은 정성적 개념도" : "실제 모델 context 길이");
+  W.head(host, many ? "context를 가짜 대화로 채워 보기" : "context에 무엇이 얼마나 들어갈까", many ? "구성은 계산 · 곡선은 정성적 개념도" : "실제 모델 context 길이");
   const C = W.colors();
   const models = W.models().filter((m) => m.context);
   let m = models.find((x) => x.id === (many ? "claude-3.5-sonnet" : "gemma-4-31b")) || models[0];
@@ -30,7 +30,7 @@ W.register("context-window", (host, opts) => {
     stage.innerHTML = "";
     const svg = W.svg(stage, 720, 250, "context window 구성");
     const L = 20, Wd = 430, scale = Wd / Math.max(cap, total);
-    W.s("text", { x: L, y: 22, "font-size": 12.5, fill: C.pri, text: `${m.name}: window ${fmtTokens(cap)} · 사용 ${fmtTokens(total)} ${over ? `· ⚠ ${fmtTokens(over)} 초과 → 앞부분 잘림` : ""}` }, svg);
+    W.s("text", { x: L, y: 22, "font-size": 12.5, fill: C.pri, text: `${m.name}: window ${fmtTokens(cap)} · 사용 ${fmtTokens(total)} ${over ? `· ${fmtTokens(over)} 초과 → 앞부분 잘림` : ""}` }, svg);
     W.s("rect", { x: L, y: 36, width: cap * scale, height: 40, rx: 8, fill: "none", stroke: C.pri, "stroke-dasharray": "4 3" }, svg);
     let x = L;
     segs.forEach((s) => {

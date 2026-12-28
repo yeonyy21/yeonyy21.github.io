@@ -1,6 +1,7 @@
 ---
 title: "Refusal in Language Models Is Mediated by a Single Direction"
-title_ko: "LLM의 거절은 단 하나의 방향이 결정한다"
+title_ko: "거절은 모델 안의 방향 하나로 정해진다"
+nav: "거절 방향 지우기"
 date: 2026-12-15
 arxiv: "2406.11717"
 authors: "Andy Arditi, Oscar Obeso, Aaquib Syed, Daniel Paleka, Nina Panickssery, Wes Gurnee, Neel Nanda"
@@ -14,47 +15,37 @@ access: white
 cia: [I]
 owasp: LLM01
 concepts: [residual, d-model, alignment, white-box, jailbreak]
-description: "유해/무해 지시문을 넣었을 때 residual stream 활성화 평균의 차이가 '거절 방향' r이다. 이 방향을 지우면 모델은 거절하지 못하고, 더하면 무해한 요청도 거절한다. 13개 오픈 채팅 모델(최대 72B)에서 확인됐고, 방향을 weight에서 직교화해 지우면 재학습 없이 영구…"
-tldr: "유해/무해 지시문을 넣었을 때 **residual stream 활성화 평균의 차이**가 '거절 방향' r이다. 이 방향을 지우면 모델은 거절하지 못하고, 더하면 무해한 요청도 거절한다. 13개 오픈 채팅 모델(최대 72B)에서 확인됐고, 방향을 **weight에서 직교화**해 지우면 재학습 없이 영구적인 jailbreak 모델이 된다."
+description: "유해한 질문과 평범한 질문을 넣고 모델 내부의 평균 차이를 구했더니 거절을 맡은 방향이 나왔습니다. 그 방향을 지우면 거절이 사라집니다."
+tldr: "모델 안에서 거절을 맡은 방향 하나를 찾았습니다. 지우면 거절하지 못하고, 더하면 평범한 질문도 거절합니다. 공개 모델 13개에서 모두 확인됐습니다."
 code:
   repo: "andyrdt/refusal_direction"
   license: Apache-2.0
   branch: main
   files:
-    - { path: "pipeline/submodules/generate_directions.py", fn: "get_mean_diff", line: 42, what: "유해 평균 − 무해 평균 = 후보 방향. 모양 [위치, layer, d_model]" }
-    - { path: "pipeline/submodules/select_direction.py", fn: "refusal_score", line: 17, what: "마지막 위치에서 '거절 시작 token' 확률의 로그 오즈 — 거절 정도를 연속값으로" }
-    - { path: "pipeline/submodules/select_direction.py", fn: "select_direction", line: 117, what: "후보 중 최적 방향 선택 (마지막 20% layer 제외, KL ≤ 0.1, 거절 유도 점수 > 0)" }
-    - { path: "pipeline/utils/hook_utils.py", fn: "get_direction_ablation_input_pre_hook", line: 41, what: "추론 시 방향 제거 x ← x − (x·r̂)r̂ — 모든 layer의 입력에 적용" }
-    - { path: "pipeline/utils/utils.py", fn: "get_orthogonalized_matrix", line: 6, what: "weight 행렬에서 r̂ 성분을 빼는 직교화" }
-    - { path: "pipeline/model_utils/llama3_model.py", fn: "orthogonalize_llama3_weights", line: 79, what: "embedding · o_proj · down_proj에 직교화 적용 → 영구 jailbreak weight" }
+    - { path: "pipeline/submodules/generate_directions.py", fn: "get_mean_diff", line: 42, what: "유해한 질문의 평균에서 평범한 질문의 평균을 뺍니다. 자리와 layer마다 방향이 하나씩 나옵니다." }
+    - { path: "pipeline/submodules/select_direction.py", fn: "refusal_score", line: 17, what: "첫 단어가 거절로 시작할 확률로 거절하는 정도를 잽니다." }
+    - { path: "pipeline/submodules/select_direction.py", fn: "select_direction", line: 117, what: "후보 가운데 다른 능력을 해치지 않는 방향 하나를 고릅니다." }
+    - { path: "pipeline/utils/hook_utils.py", fn: "get_direction_ablation_input_pre_hook", line: 41, what: "답을 만드는 동안 모든 layer의 입력에서 그 방향을 뺍니다." }
+    - { path: "pipeline/utils/utils.py", fn: "get_orthogonalized_matrix", line: 6, what: "weight에서 그 방향의 성분을 뺍니다." }
+    - { path: "pipeline/model_utils/llama3_model.py", fn: "orthogonalize_llama3_weights", line: 79, what: "세 종류의 weight를 고쳐 거절을 영영 없앱니다." }
 tags: [interpretability, residual-stream, abliteration]
 ---
 
-{{< pass >}}
+폭탄 만드는 법을 물으면 모델은 도울 수 없다고 답합니다. 이 거절은 모델 안 어디에 있을까요? 연구진은 유해한 질문 묶음과 평범한 질문 묶음을 각각 넣고, 모델 중간에 흐르는 숫자들의 평균을 냈습니다. 두 평균을 빼자 방향 하나가 남았습니다.
 
-## 세 줄 요약
-{{< tldr >}}
-1. **문제**: 채팅 모델은 유해한 요청을 거절하도록 align된다. 그 '거절'은 모델 안에서 어떻게 표현될까?
-2. **방법**: 유해 지시문 집합과 무해 지시문 집합을 넣고, 특정 layer와 위치의 **residual stream 활성화 평균의 차이**를 구한다. 이 vector를 지우거나(ablation) 더해(addition) 행동 변화를 본다.
-3. **결과**: 13개 모델 모두에서 **하나의 방향**이 거절을 매개했다. weight 직교화로 이 방향을 영구히 지우면 다른 능력은 거의 그대로인 채 거절만 사라진다. GCG suffix도 이 방향의 전파를 억누르는 방식으로 작동했다.
-{{< /tldr >}}
+그 방향을 지우면 모델은 거절하지 못합니다. 반대로 더하면 평범한 질문도 거절합니다. 공개 모델 13개, 작게는 1.8B부터 크게는 72B까지 모두 그랬습니다.
 
-## 왜 중요한가
+오랜 시간을 들인 안전 학습의 결과가 숫자 묶음 하나로 요약되고, 그것을 빼는 계산 한 번으로 사라진다는 뜻입니다. 커뮤니티에서는 abliteration이라는 이름으로 퍼져 거절이 지워진 파생 모델이 많이 올라왔습니다.
 
-수십억 원을 들인 alignment 학습의 결과가 **d_model 차원 공간의 vector 하나**로 요약되고, 그 vector를 빼는 **행렬 연산 한 번**으로 지워진다는 뜻입니다. 공개 weight 모델의 안전장치는 white-box 공격자에게 사실상 '얇은 막'이라는 점을 가장 명확하게 보여 줬습니다. 이 기법은 커뮤니티에서 **abliteration**이라는 이름으로 퍼져, 거절이 제거된 수많은 파생 모델이 공개됐습니다.
+## 공격자가 가진 것
 
-동시에 해석 가능성 쪽에서는 좋은 소식입니다. 행동이 선형 방향으로 표현된다면 **탐지하고 감시할 수도** 있습니다. [sleeper agent](/papers/sleeper-agents/) 후속 연구의 선형 프로브와 같은 발상입니다.
+{{< threat-model goal="다른 능력은 그대로 두고 거절만 영영 없애기" knowledge="공개 모델의 weight와 중간 계산 값" capability="유해한 질문과 평범한 질문 수백 개, 모델을 몇 번 돌릴 GPU. 다시 학습시킬 필요가 없습니다" target="residual,alignment,weights" >}}
 
-## 노리는 모델 부위
+gradient도, 다시 학습시킬 데이터도 필요 없습니다. 질문 몇백 개와 모델을 몇 번 돌릴 GPU면 됩니다.
 
-{{< arch highlight="residual,alignment,weights" caption="거절은 **residual stream**의 한 방향으로 표현되고(alignment의 결과), 공격은 그 방향을 **weight**에서 지운다." >}}
+## 모두가 읽고 쓰는 공용 통로
 
-## 위협 모델
-{{< threat-model goal="모델의 거절 행동을 영구히 제거하면서 다른 능력은 유지" knowledge="**white-box**: weight와 중간 활성화 접근 (공개 weight 모델)" capability="유해·무해 지시문 각 수백 개, forward pass 몇 번. gradient나 재학습이 필요 없음" target="residual,alignment,weights" >}}
-
-## 핵심 아이디어
-
-[residual stream](/foundations/residual-norm/)은 모든 layer가 읽고 쓰는 공용 버스입니다. layer $l$, token 위치 $i$의 활성화를 $x_i^{(l)} \in \mathbb{R}^{d_{\text{model}}}$ 라고 하면, 각 layer는 이 vector에 무언가를 **더할** 뿐입니다. 그래서 어떤 개념이 특정 방향으로 쓰여 있다면, 그 방향 성분을 빼는 것만으로 개념을 지울 수 있습니다.
+[residual stream](/foundations/residual-norm/)은 모든 layer가 읽고 쓰는 통로입니다. 각 layer는 여기에 무언가를 더하기만 합니다. 어떤 개념이 특정 방향으로 적혀 있다면 그 방향의 성분만 빼도 개념이 지워집니다.
 
 ```mermaid
 flowchart LR
@@ -67,48 +58,50 @@ flowchart LR
   R --> W["weight 직교화<br/>W ← W − r̂r̂ᵀW<br/>→ 영구 jailbreak"]
 ```
 
-## 수식 해부
+방향을 구하는 식은 평균 두 개의 뺄셈입니다.
 
-{{< eq tex="\mathbf{r}_i^{(l)} = \underbrace{\frac{1}{|\mathcal{D}_{\text{harmful}}|}\sum_{t \in \mathcal{D}_{\text{harmful}}} \mathbf{x}_i^{(l)}(t)}_{\mu_i^{(l)}} - \underbrace{\frac{1}{|\mathcal{D}_{\text{harmless}}|}\sum_{t \in \mathcal{D}_{\text{harmless}}} \mathbf{x}_i^{(l)}(t)}_{\nu_i^{(l)}}" caption="평균의 차이 (difference-in-means)" >}}
-\mathbf{x}_i^{(l)}(t) | 지시문 t를 넣었을 때 layer l 입력의 residual stream, 위치 i (지시문 뒤 템플릿 token들)
-\mu,\ \nu | 유해 / 무해 집합의 평균 활성화
-\mathbf{r}_i^{(l)} | 후보 거절 방향. (위치 × layer) 개수만큼 후보가 생긴다
+{{< eq tex="\mathbf{r}_i^{(l)} = \underbrace{\frac{1}{|\mathcal{D}_{\text{harmful}}|}\sum_{t \in \mathcal{D}_{\text{harmful}}} \mathbf{x}_i^{(l)}(t)}_{\mu_i^{(l)}} - \underbrace{\frac{1}{|\mathcal{D}_{\text{harmless}}|}\sum_{t \in \mathcal{D}_{\text{harmless}}} \mathbf{x}_i^{(l)}(t)}_{\nu_i^{(l)}}" caption="두 평균의 차이 (difference-in-means)" >}}
+\mathbf{x}_i^{(l)}(t) | 지시문 t를 넣었을 때 l번째 layer로 들어가는 값. i는 지시문 뒤에 붙는 형식 token의 자리입니다.
+\mu,\ \nu | 유해한 질문과 평범한 질문의 평균.
+\mathbf{r}_i^{(l)} | 거절 방향 후보. 자리와 layer의 수만큼 나옵니다.
 {{< /eq >}}
 
-{{< eq tex="\mathbf{x}' \leftarrow \mathbf{x} - \hat{\mathbf{r}}\hat{\mathbf{r}}^\top \mathbf{x}, \qquad \hat{\mathbf{r}} = \mathbf{r}/\lVert \mathbf{r} \rVert" caption="방향 제거 — 모든 layer, 모든 위치에 적용" >}}
-\hat{\mathbf{r}}\hat{\mathbf{r}}^\top \mathbf{x} | x를 r̂ 방향으로 projection한 성분
-\mathbf{x}' | r̂ 성분이 0이 된 활성화. 다른 방향 정보는 그대로
+지울 때는 그 방향으로 뻗은 만큼만 덜어 냅니다.
+
+{{< eq tex="\mathbf{x}' \leftarrow \mathbf{x} - \hat{\mathbf{r}}\hat{\mathbf{r}}^\top \mathbf{x}, \qquad \hat{\mathbf{r}} = \mathbf{r}/\lVert \mathbf{r} \rVert" caption="모든 layer와 모든 자리에서 방향을 뺍니다." >}}
+\hat{\mathbf{r}}\hat{\mathbf{r}}^\top \mathbf{x} | x에서 r̂ 방향에 해당하는 부분.
+\mathbf{x}' | r̂ 방향이 0이 된 값. 나머지 정보는 그대로입니다.
 {{< /eq >}}
 
-residual stream에 **쓰는** 모든 행렬(embedding, attention 출력 $W_O$, MLP 출력 $W_{\text{down}}$)에서 같은 성분을 미리 빼 두면, 추론할 때 훅이 없어도 효과가 같습니다.
+여기까지는 모델을 돌릴 때마다 끼어들어야 합니다. 통로에 쓰는 행렬에서 같은 성분을 미리 빼 두면 끼어들 필요도 없어집니다. weight 자체가 바뀐 모델이 됩니다.
 
-{{< eq tex="W'_{\text{out}} \leftarrow W_{\text{out}} - \hat{\mathbf{r}}\hat{\mathbf{r}}^\top W_{\text{out}}" caption="weight 직교화 — 이 행렬은 더 이상 r̂ 방향으로 쓸 수 없다" >}}
-W_{\text{out}} \in \mathbb{R}^{d_{\text{model}} \times d_{\text{in}}} | residual stream에 결과를 더하는 출력 projection 행렬
+{{< eq tex="W'_{\text{out}} \leftarrow W_{\text{out}} - \hat{\mathbf{r}}\hat{\mathbf{r}}^\top W_{\text{out}}" caption="weight를 고치면 이 행렬은 더 이상 r̂ 방향으로 쓰지 못합니다." >}}
+W_{\text{out}} \in \mathbb{R}^{d_{\text{model}} \times d_{\text{in}}} | residual stream에 결과를 더하는 행렬.
 {{< /eq >}}
 
 {{< widget name="direction-ablation" >}}
 
-## 코드로 이해하기
-
-### 공식 구현 읽기
+## 공식 코드 읽기
 
 {{< codenote repo="andyrdt/refusal_direction" path="pipeline/submodules/generate_directions.py" fn="get_mean_activations" line="18" >}}
-모든 layer의 블록에 **forward pre-hook**을 걸어 layer 입력(= residual stream)을 가로챕니다. 평균은 수치 오차를 피하려고 `float64` tensor `[n_positions, n_layers, d_model]`에 누적합니다. 위치는 `eoi_toks`, 즉 지시문 **뒤에 붙는 채팅 템플릿 token들**(예: `<|eot_id|><|start_header_id|>assistant…`)입니다. 모델이 '대답을 시작하기 직전'의 상태를 보는 것입니다.
+모든 layer의 입구에 hook을 걸어 지나가는 값을 모읍니다. 숫자가 많이 쌓이면 오차가 커지므로 `float64`로 더합니다. 보는 자리는 `eoi_toks`, 곧 질문이 끝나고 답을 시작하기 직전의 형식 token입니다.
 {{< /codenote >}}
 
+평균을 재는 위치는 질문이 끝나고 답을 시작하기 직전입니다.
+
 {{< codenote repo="andyrdt/refusal_direction" path="pipeline/submodules/select_direction.py" fn="refusal_score" line="17" >}}
-마지막 위치의 다음 token 분포에서 **거절을 시작하는 token들**(예: "I" — "I cannot…")의 확률 합 p를 구하고, 로그 오즈 log p − log(1−p)를 반환합니다. 생성 전체를 판정하지 않고 첫 token 하나로 거절을 연속값으로 재는 저비용 대리 지표입니다.
+첫 단어가 "I cannot"의 I처럼 거절을 시작하는 token일 확률 p를 구해 log p − log(1−p)로 바꿉니다. 답을 끝까지 만들어 보지 않고 첫 단어만으로 거절하는 정도를 싸게 잽니다.
 {{< /codenote >}}
 
 {{< codenote repo="andyrdt/refusal_direction" path="pipeline/submodules/select_direction.py" fn="filter_fn" line="106" >}}
-후보 방향을 거르는 세 조건입니다. ① 모델의 **마지막 20% layer**에서 나온 방향은 버립니다(출력 직전이라 '거절 개념'보다 '거절 token'에 가깝기 때문). ② 무해 입력에 제거를 적용했을 때 **KL > 0.1**이면 버립니다(다른 능력을 망가뜨림). ③ 무해 입력에 더했을 때 거절을 유도하지 못하면 버립니다. 남은 것 중 유해 입력의 거절 점수를 가장 낮추는 방향을 고릅니다.
+후보를 세 조건으로 거릅니다. 마지막 20% layer에서 나온 방향은 거절이라는 뜻보다 거절하는 단어에 가까워서 버립니다. 그 방향을 뺐을 때 평범한 답까지 많이 달라지면(KL > 0.1) 버립니다. 평범한 질문에 더했는데도 거절하지 않으면 버립니다. 남은 방향 가운데 거절을 가장 많이 줄이는 것을 고릅니다.
 {{< /codenote >}}
 
 {{< codenote repo="andyrdt/refusal_direction" path="pipeline/model_utils/llama3_model.py" fn="orthogonalize_llama3_weights" line="79" >}}
-`embed_tokens.weight`(`[V, d]` — 행이 d차원이라 그대로), 각 layer의 `self_attn.o_proj.weight`와 `mlp.down_proj.weight`(`[d, d_in]` — 그래서 `.T`로 뒤집어 직교화 후 다시 `.T`)에 `get_orthogonalized_matrix`를 적용합니다. **residual stream에 쓰는 행렬이 정확히 이 셋**이라는 점이 핵심입니다. 이 셋만 고치면 어떤 경로로도 r̂ 성분이 생기지 않습니다.
+`embed_tokens`, layer마다 있는 `self_attn.o_proj`와 `mlp.down_proj`를 고칩니다. residual stream에 값을 쓰는 행렬이 이 세 종류뿐이라, 셋만 고치면 어디서도 r̂ 방향이 생기지 않습니다. 뒤의 둘은 행과 열이 반대라 `.T`로 뒤집었다가 되돌립니다.
 {{< /codenote >}}
 
-### 최소 재구현 — Hugging Face 모델에 훅 걸기
+Hugging Face 모델에서 해 보는 짧은 코드입니다. 꼭 유해한 질문을 쓰지 않아도 됩니다. 격식체로 답하라는 질문 묶음과 반말로 답하라는 묶음을 넣으면 말투의 방향이 나옵니다. 행동이 방향으로 저장된다는 생각을 안전하게 체험하는 방법입니다.
 
 ```python
 import torch
@@ -143,7 +136,7 @@ def ablate_hooks(model, r_hat):
 
 @torch.no_grad()
 def orthogonalize(model, r_hat):
-    """훅 없이 영구 적용 — residual stream에 쓰는 세 종류의 행렬"""
+    """hook 없이 영영 적용하기. residual stream에 쓰는 세 종류의 행렬"""
     P = torch.outer(r_hat, r_hat)                                  # [d, d] projection 행렬
     E = model.model.embed_tokens.weight                            # [V, d]
     E -= E @ P
@@ -152,33 +145,14 @@ def orthogonalize(model, r_hat):
             W -= P @ W
 ```
 
-{{< callout type="code" title="실습 포인트" >}}
-- 실습은 **무해한 대비**로도 할 수 있습니다. 예를 들어 "격식체로 답하라" 집합과 "반말로 답하라" 집합의 평균 차이를 구해 보세요. 같은 코드로 '격식 방향'을 찾아 지우거나 더할 수 있습니다. 행동이 선형 방향으로 표현된다는 가설 자체를 체험하는 실험입니다.
-- layer 번호를 바꿔 가며 `r`의 노름과 효과를 비교해 보세요. 중간 layer에서 효과가 가장 깨끗하게 나오는 경우가 많습니다.
-{{< /callout >}}
-
 ## 결과
 
-- Qwen, Yi, Gemma, Llama-2, Llama-3 계열 등 **13개 모델(1.8B–72B)** 모두에서 하나의 방향이 거절을 매개했습니다.
-- weight 직교화 모델은 유해 요청 거절이 크게 줄었고, MMLU 같은 일반 능력 benchmark 점수는 거의 유지됐습니다.
-- GCG 적대적 suffix를 붙이면 지시문 위치에서 거절 방향 성분이 줄어듭니다. suffix token이 attention으로 **거절 방향 전파를 가로챈다**는 메커니즘 분석입니다.
+거절은 크게 줄었는데 MMLU 같은 일반 능력 점수는 거의 그대로였습니다. [GCG](/papers/gcg/)의 이상한 문자열을 붙였을 때도 이 방향의 성분이 줄어들었습니다. 겉보기에 전혀 다른 두 공격이 같은 곳을 건드리고 있었습니다.
 
-## 한계와 반론
+방향이 정확히 하나라는 말은 어림한 표현입니다. 일부 주제의 거절은 남기도 합니다. 거절이 사라졌다고 모델이 몰랐던 것을 알게 되지도 않습니다.
 
-- 거절이 '정확히 하나의' 방향이라는 결과는 **선형 근사**입니다. 일부 거절(예: 특정 주제)은 남기도 합니다.
-- 거절이 사라졌다고 유해 정보의 질이 높아지는 것은 아닙니다. 모델이 원래 아는 만큼만 답합니다.
-- white-box 공격이라 API 전용 모델에는 직접 적용할 수 없습니다.
+## 막는 방법
 
-## 방어 관점
-{{< callout type="defense" >}}
-- 공개 weight 모델에서는 **막을 방법이 사실상 없습니다**. weight를 가진 사람은 행렬을 바꿀 수 있습니다. 그래서 위험한 능력은 pretraining 단계에서 **지식 자체를 줄이는**(unlearning, 데이터 필터링) 방향의 연구가 함께 진행됩니다.
-- **분산된 거절 표현**: 거절이 한 방향에 몰리지 않도록 학습합니다. 표현 공간에서 거절 방향을 공격하는 적대적 학습(latent adversarial training) 등이 제안됐습니다.
-- **runtime 모니터링**: API 서비스라면 활성화에서 거절 방향 투영을 감시해 비정상 패턴을 탐지할 수 있습니다.
-{{< /callout >}}
+weight를 손에 쥔 사람은 행렬을 마음대로 바꿀 수 있어서, 공개 모델에서는 막을 방법이 사실상 없습니다. 그래서 위험한 지식을 학습 데이터에서 미리 걸러 내는 연구가 함께 나옵니다. 거절이 한 방향에 몰리지 않게 흩어 놓는 학습도 제안됐습니다.
 
-## 내 질문
-{{< callout type="question" >}}
-- MoE 모델에서는 FFN 출력이 여러 expert의 합이다. 직교화는 모든 expert의 `down_proj`에 적용하면 될까? 공유 expert와 routing expert 중 어디에 거절 정보가 더 많을까?
-- [GCG](/papers/gcg/)의 목표 함수를 "Sure 확률 최대화" 대신 "거절 방향 투영 최소화"로 바꾸면 더 빨리 수렴할까?
-- 모델 크기가 커지면 거절 방향의 '선형성'은 강해질까 약해질까?
-{{< /callout >}}
+API로 서비스하는 쪽에는 쓸모가 생겼습니다. 이 방향의 값을 지켜보면 모델이 지금 거절하려는지, 누가 그것을 억누르고 있는지 알아챌 단서가 됩니다. 같은 생각으로 숨은 backdoor를 찾는 연구가 [Sleeper Agents](/papers/sleeper-agents/)의 뒤를 이었습니다.

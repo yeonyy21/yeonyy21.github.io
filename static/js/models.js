@@ -38,7 +38,7 @@
     const W = 320, svg = el("svg", { viewBox: `0 0 ${W} 96`, role: "img", "aria-label": m.name + " 구조 글리프" }, host);
     if (!m.layers) {
       el("rect", { x: 0, y: 6, width: W, height: 84, rx: 10, fill: "none", stroke: "var(--border)", "stroke-dasharray": "4 4" }, svg);
-      txt(svg, W / 2, 44, "구조 비공개 — black-box", { "text-anchor": "middle", "font-size": 13, fill: "var(--primary)" });
+      txt(svg, W / 2, 44, "구조를 공개하지 않은 모델", { "text-anchor": "middle", "font-size": 13, fill: "var(--primary)" });
       txt(svg, W / 2, 64, m.arch === "moe" ? "보고서상 sparse MoE" : "API로만 접근 가능", { "text-anchor": "middle" });
       return;
     }
@@ -67,7 +67,7 @@
       if (m.params_active) txt(svg, W, 92, `활성 ${((m.params_active / m.params_total) * 100).toFixed(1)}%`, { "text-anchor": "end", fill: "var(--c-attack)" });
     } else {
       el("rect", { x: 0, y: 54, width: W, height: 22, rx: 5, fill: "var(--c-attn)", opacity: 0.25 }, svg);
-      txt(svg, W / 2, 69, "Dense FFN — 모든 token이 모든 parameter를 통과", { "text-anchor": "middle", fill: "var(--primary)", "font-size": 10.5 });
+      txt(svg, W / 2, 69, "Dense FFN. 모든 token이 모든 parameter를 지납니다", { "text-anchor": "middle", fill: "var(--primary)", "font-size": 10.5 });
       const head = m.kv_lora ? `Q${m.heads} · MLA 잠재 ${m.kv_lora}` : `Q${m.heads} : KV${m.kv_heads}  (${m.heads / m.kv_heads}:1 공유)`;
       txt(svg, 0, 92, head, { fill: "var(--primary)" });
     }

@@ -1,6 +1,6 @@
 // Speculative decoding — accept/reject 시뮬레이션과 이론값 (Leviathan et al. 2022, 식 1과 Theorem 3.8)
 W.register("spec-decode", (host) => {
-  W.head(host, "Speculative decoding — 초안을 쓰고 한 번에 검토하기", "실행할 때마다 난수로 시뮬레이션");
+  W.head(host, "초안 쓰고 한 번에 검토하기", "실행할 때마다 난수로 시뮬레이션");
   const C = W.colors(); let al = 0.8, g = 4, c = 0.1, seed = 20221130, rows = [], tot = 0, runs = 0;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   const E = (a, k) => (a >= 0.999 ? k + 1 : (1 - a ** (k + 1)) / (1 - a)), sp = (k) => E(al, k) / (k * c + 1);
@@ -8,7 +8,7 @@ W.register("spec-decode", (host) => {
   W.slider(ctl, { label: "수락률 α", min: 0.1, max: 0.99, step: 0.01, value: al, fmt: (v) => v.toFixed(2), on: (v) => { al = v; reset(); } });
   W.slider(ctl, { label: "초안 길이 γ", min: 1, max: 10, value: g, on: (v) => { g = v; reset(); } });
   W.slider(ctl, { label: "draft 모델의 비용 c", min: 0, max: 0.5, step: 0.01, value: c, fmt: (v) => v.toFixed(2), on: (v) => { c = v; draw(); } });
-  W.button(ctl, "▶ 한 번 실행", () => { step(); draw(); });
+  W.button(ctl, "한 번 실행", () => { step(); draw(); });
   W.button(ctl, "⏩ 500번 실행", () => { for (let i = 0; i < 500; i++) step(); draw(); });
   const out = host.appendChild(W.h("div", { class: "w-out" })), stage = host.appendChild(W.h("div"));
   function step() { let ok = 0; while (ok < g && rnd() < al) ok++; rows.push(ok); if (rows.length > 7) rows.shift(); tot += ok + 1; runs++; }

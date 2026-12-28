@@ -7,7 +7,7 @@ W.register("logit-subspace", (host) => {
   const ctl = W.controls(host);
   W.slider(ctl, { label: "숨겨진 hidden dimension h", min: 2, max: 40, value: h, on: (v) => { h = v; draw(); } });
   W.slider(ctl, { label: "출력 노이즈", min: 0, max: 0.5, step: 0.005, value: noise, fmt: (v) => v.toFixed(3), on: (v) => { noise = v; draw(); } });
-  W.button(ctl, "🔁 새 모델", () => { seed++; draw(); });
+  W.button(ctl, "새 모델", () => { seed++; draw(); });
   const stage = host.appendChild(W.h("div"));
   const out = host.appendChild(W.h("div", { class: "w-out" }));
   W.note(host, `공격자는 서로 다른 prompt n = ${n}개를 보내고 길이 v = ${V}의 logit vector를 쌓아 행렬 Q(n×v)를 만듭니다. 모델 내부에서는 Q = H·Wᵀ (H: n×h hidden state, W: v×h LM head)이므로 <b>rank(Q) ≤ h</b>입니다. singular value를 크기순으로 그리면 <b>h번째 다음에서 절벽</b>이 생기고, 그 위치가 비공개 모델의 hidden dimension입니다. 논문은 이 방법으로 OpenAI ada와 babbage의 hidden dimension(1024, 2048)을 확인했습니다. 노이즈를 키우면 절벽이 흐려지는데, 출력에 잡음을 넣는 방어가 이것을 노립니다.`);
@@ -53,7 +53,7 @@ W.register("logit-subspace", (host) => {
     W.s("text", { x: L + best * bw + 6, y: T0 + 10, "font-size": 12, "font-weight": 700, fill: C.attack, text: `절벽 → ĥ = ${best}` }, svg);
     W.s("text", { x: L, y: T0 + Hh + 22, "font-size": 10.5, fill: C.sec, text: "singular value 인덱스 (큰 순서) →      세로축: log 스케일" }, svg);
     out.innerHTML = "";
-    [[h, "실제 hidden dimension (비밀)"], [best, "복원한 차원 ĥ"], [best === h ? "✓ 성공" : "✗ 실패", "공격 결과"]].forEach(([b, s], i) =>
+    [[h, "실제 hidden dimension (비밀)"], [best, "복원한 차원 ĥ"], [best === h ? "성공" : "실패", "공격 결과"]].forEach(([b, s], i) =>
       out.append(W.h("div", {}, W.h("b", { style: i === 2 ? `color:${best === h ? C.defense : C.attack}` : "" }, String(b)), W.h("span", {}, s))));
   }
   draw();

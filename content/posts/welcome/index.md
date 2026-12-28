@@ -1,54 +1,34 @@
 ---
-title: "Attention Is All You Hack — 이 블로그를 읽는 법"
+title: "이 블로그를 읽는 방법"
+guide: true
 date: 2026-12-23
-description: "모델 구조를 먼저 이해하고, 그 구조가 어떻게 공격받는지 공부하는 블로그입니다. 어디서부터 읽으면 좋을지 안내합니다."
+description: "모델 구조를 먼저 공부하고, 그 구조가 어떻게 공격받는지 살펴보는 블로그입니다. 처음 온 분을 위한 안내입니다."
 tags: [blog, guide]
 ShowToc: true
 ---
 
-이 블로그의 주제는 한 문장입니다.
+prompt cache를 노린 공격은 KV cache를 알아야 이해됩니다. 다른 사람의 prompt를 훔치는 공격은 MoE의 router를 알아야 이해됩니다. 공격 이름을 외우는 것만으로는 다음 공격을 알아볼 수 없어서, 이 블로그는 모델의 구조부터 공부합니다.
 
-> **모델의 구조를 알면, 공격이 왜 통하는지 보인다.**
+## 어디에 무엇이 있나
 
-prompt cache를 노린 공격은 KV cache를 알아야 이해되고, 다른 사람의 prompt를 훔치는 공격은 MoE router를 알아야 이해됩니다. 그래서 여기서는 공격 목록을 외우지 않고 **구조부터** 공부합니다.
+[기초](/foundations/)에는 모델의 부품을 하나씩 설명한 글이 있습니다. 대부분 숫자로 직접 계산하고, 움직여 볼 수 있는 그림을 붙였습니다. [논문](/papers/)에는 논문 한 편씩을 식과 코드로 따라 읽은 노트가 있습니다. [모델](/models/)에서는 최신 모델들의 구성을 나란히 비교하고, [공격 지도](/atlas/)에서는 부품을 누르면 그곳을 노리는 공격이 나옵니다. [새 논문](/radar/)은 arXiv의 AI 보안 논문을 날마다 모읍니다. 모르는 단어는 [용어집](/glossary/)에서 찾으면 됩니다.
 
-## 무엇이 있나
+## 처음이라면
 
-| 메뉴 | 내용 |
-|---|---|
-| [구조 기초](/foundations/) | tensor, attention, MLA, MoE, KV cache부터 ViT, VLM, flow matching, MeanFlow까지. 대부분 직접 움직여 볼 수 있는 시각화가 있습니다. |
-| [논문 노트](/papers/) | 딥러닝 이론 논문과 AI 보안 논문을 수식, 그림, 공식 코드로 따라 읽습니다. |
-| [모델 해부도](/models/) | Qwen4, DeepSeek-V4, Kimi K3, Gemma 4 등의 layer, attention, expert 구성을 나란히 비교합니다. |
-| [공격 지도](/atlas/) | 모델의 부위를 누르면 그곳을 노리는 공격과 방어가 나옵니다. |
-| [레이더](/radar/) | arXiv의 새 AI 보안 논문을 매일 자동으로 모읍니다. |
+AI 보안이 처음이라면 [여기서 시작하세요](/foundations/start-here/). 수식 없이 전체 그림을 먼저 봅니다.
 
-## 어디서부터 읽을까
+딥러닝부터 차근차근 가고 싶다면 [Tensor](/foundations/tensors/), [Attention](/foundations/attention/), [Transformer block](/foundations/transformer-block/)을 차례로 읽고 [Transformer 논문](/papers/attention-is-all-you-need/)으로 넘어가세요.
 
-**딥러닝이 처음이라면**
-1. [Tensor와 shape](/foundations/tensors/)
-2. [Attention](/foundations/attention/)
-3. [Transformer Block](/foundations/transformer-block/)
-4. [Attention Is All You Need](/papers/attention-is-all-you-need/)
+요즘 모델의 구조가 궁금하면 [MLA](/foundations/mla/)와 [MoE](/foundations/moe/)를 읽은 뒤 [Qwen4 해부](/papers/qwen4/)와 [Mistral 5 해부](/papers/mistral-5/)를 보면 됩니다.
 
-**최신 모델의 구조가 궁금하다면**
-1. [MLA](/foundations/mla/)와 [MoE](/foundations/moe/)
-2. [Efficient Attention](/foundations/efficient-attention/)과 [Linear Attention](/foundations/linear-attention/)
-3. [DeepSeek-V4](/papers/deepseek-v4/)와 [Qwen4 해부](/papers/qwen4/)
+내 데이터로 모델을 고치거나 문서를 붙이고 싶다면 [LoRA](/foundations/peft-lora/)와 [RAG](/foundations/rag-agents/)가 출발점입니다.
 
-**보안에 바로 들어가고 싶다면**
-1. [AI 보안 논문 읽는 법](/papers/how-to-read/)
-2. [공격 지도](/atlas/)에서 관심 있는 부위 고르기
-3. [Refusal Direction](/papers/refusal-direction/)과 [GCG](/papers/gcg/)
+보안으로 바로 가고 싶다면 [논문 읽는 방법](/papers/how-to-read/)을 보고 [공격 지도](/atlas/)에서 마음에 드는 부품을 고르세요. 첫 논문으로는 [Refusal Direction](/papers/refusal-direction/)을 권합니다.
 
-**이미지 생성이 궁금하다면**
-1. [Diffusion](/foundations/diffusion/) → [Flow Matching](/foundations/flow-matching/) → [MeanFlow](/foundations/meanflow/)
+## 글을 쓸 때 지키는 것
 
-## 글을 쓰는 기준
+숫자에는 출처를 답니다. 공개되지 않은 값은 비공개라고 적습니다. 논문이 말한 것과 제가 짐작한 것을 섞지 않습니다. 코드는 나중에 저장소가 바뀌어도 같은 줄이 열리도록 고정된 commit으로 연결합니다. 논문 그림은 쓰도록 허락된 것만 옮기고 나머지는 새로 그립니다.
 
-- **숫자에는 출처를 답니다.** 논문의 표 번호나 공식 model card를 적습니다. 공개되지 않은 값은 비공개라고 씁니다.
-- **해석과 사실을 나눕니다.** 논문이 말한 것과 읽으면서 든 생각을 구분합니다.
-- **코드는 고정된 commit으로 연결합니다.** 저장소가 바뀌어도 같은 줄을 볼 수 있습니다.
-- **논문 그림은 허락된 것만 씁니다.** 그렇지 않은 그림은 새로 그리고 원문을 링크합니다.
-- **공격 기법은 이해와 방어를 위해 다룹니다.** 실습은 자신의 환경이나 허락받은 대상에서만 하세요.
+공격 방법은 이해하고 막기 위해 다룹니다. 실습은 자기 컴퓨터나 허락받은 대상에서만 하세요.
 
-틀린 내용을 발견하면 [GitHub 저장소](https://github.com/yeonyy21/yeonyy21.github.io/issues)에 알려 주세요.
+틀린 내용을 찾으면 [GitHub 저장소](https://github.com/yeonyy21/yeonyy21.github.io/issues)에 알려 주세요.

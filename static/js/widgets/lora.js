@@ -1,6 +1,6 @@
 // LoRA — 큰 update 행렬을 얇은 두 행렬의 곱으로 근사 (SVD로 구한 rank-r 최선값)
 W.register("lora", (host) => {
-  W.head(host, "LoRA — 큰 변화를 얇은 행렬 두 개로", "20 × 20 toy 행렬 · 실제 SVD 계산");
+  W.head(host, "LoRA, 큰 변화를 얇은 행렬 두 개로", "20 × 20 toy 행렬 · 실제 SVD 계산");
   const C = W.colors(), n = 20;
   let k = 3, r = 2, noise = 0.05;
   const ctl = W.controls(host);

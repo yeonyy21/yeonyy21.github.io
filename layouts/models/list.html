@@ -1,32 +1,23 @@
 {{- define "main" }}
 {{- $models := sort hugo.Data.models "released" "desc" -}}
-{{- $open := where $models "open" true -}}
-{{- $moe := where $models "arch" "moe" -}}
 <div class="wide models-page">
   <section class="page-hero" style="--accent: var(--c-model)">
-    <div class="eyebrow">MODEL ATLAS · 모델 해부도</div>
-    <h1>모델마다 <span class="grad grad-amber">구조</span>가 다르면, <span class="grad grad-red">공격 표면</span>도 다르다</h1>
+    <h1>모델 비교</h1>
     <p class="lead">
-      layer 수, attention 방식(MHA · GQA · MLA · sparse · linear), MoE expert 구성, context 길이, KV cache 크기를 같은 눈금으로 비교합니다.
-      2026년 모델들은 <b>layer마다 attention 종류가 다른 hybrid 구조</b>가 기본이라, DNA 막대의 높이와 색으로 layer 종류를 구분했습니다.
-      모든 수치는 공식 <code>config.json</code>, 모델 카드, 기술 보고서에서 확인한 값입니다. 공개되지 않은 값은 <b>비공개</b>로 표시합니다.
+      모델 {{ len $models }}개의 layer 수, attention 방식, expert 구성, context 길이를 같은 눈금으로 늘어놓았습니다.
+      숫자는 공식 <code>config.json</code>과 모델 카드, 기술 보고서에서 옮겼고, 회사가 밝히지 않은 값은 비공개라고 적었습니다.
     </p>
-    <div class="hero-stats">
-      <div><b>{{ len $models }}</b><span>모델</span></div>
-      <div><b>{{ len $open }}</b><span>오픈 웨이트</span></div>
-      <div><b>{{ len $moe }}</b><span>MoE 구조</span></div>
-    </div>
   </section>
 
   <section>
-    <div class="sec-title"><h2>architecture DNA</h2><span class="muted mono">최신순 · 막대 높이·색 = layer별 attention 종류 · 아래 띠 = MoE</span></div>
+    <div class="sec-title"><h2>layer 단면</h2><span class="muted">최근에 나온 모델부터. 막대 하나가 layer 하나, 아래 띠는 MoE</span></div>
     <div class="dna-legend mono">
       <span><i style="background: var(--c-attn); height: 18px"></i>full attention</span>
       <span><i style="background: var(--c-paper); height: 15px"></i>sparse (top-k 선택)</span>
       <span><i style="background: var(--c-mem); height: 12px"></i>고압축 attention</span>
       <span><i style="background: var(--c-defense); height: 9px"></i>sliding / local</span>
       <span><i style="background: var(--c-hw); height: 6px"></i>linear attention (state)</span>
-      <a href="{{ "foundations/efficient-attention/" | relURL }}">각 방식 설명 →</a>
+      <a href="{{ "foundations/efficient-attention/" | relURL }}">각 방식 설명</a>
     </div>
     <div class="grid c3" id="model-cards">
       {{- range $models }}
@@ -49,13 +40,14 @@
         </dl>
         <ul class="mc-feat">{{ range .features }}<li>{{ . }}</li>{{ end }}</ul>
         <div class="mc-sec">
-          <div class="mc-sec-h">🛡 보안 관점</div>
+          <div class="mc-sec-h">보안에서 볼 점</div>
           <ul>{{ range .security }}<li>{{ . }}</li>{{ end }}</ul>
         </div>
         <div class="mc-foot mono">
-          {{- with .paper }}<a href="https://arxiv.org/abs/{{ . }}" target="_blank" rel="noopener">📄 기술 보고서</a>{{ end }}
-          {{- with .source }}<a href="{{ . }}" target="_blank" rel="noopener">출처 ↗</a>{{ end }}
-          {{- if .layers }}<a href="{{ printf "/foundations/kv-cache/?model=%s#kv-calc" .id | relURL }}">KV cache 계산 →</a>{{ end }}
+          {{- with .note }}<a href="{{ . | relURL }}">자세한 해부 글</a>{{ end }}
+          {{- with .paper }}<a href="https://arxiv.org/abs/{{ . }}" target="_blank" rel="noopener">기술 보고서</a>{{ end }}
+          {{- with .source }}<a href="{{ . }}" target="_blank" rel="noopener">출처</a>{{ end }}
+          {{- if .layers }}<a href="{{ printf "/foundations/kv-cache/?model=%s#kv-calc" .id | relURL }}">KV cache 계산해 보기</a>{{ end }}
         </div>
       </article>
       {{- end }}
@@ -63,24 +55,24 @@
   </section>
 
   <section>
-    <div class="sec-title"><h2>총 parameter vs 활성 parameter</h2><span class="muted mono">로그 스케일 · 막대 안의 밝은 부분 = token당 실제로 계산되는 양</span></div>
+    <div class="sec-title"><h2>전체 parameter와 실제로 쓰는 parameter</h2><span class="muted">로그 눈금. 진한 부분이 token 하나를 처리할 때 쓰는 양</span></div>
     <div class="card chart" id="chart-params"></div>
   </section>
 
   <section class="grid c2">
     <div>
-      <div class="sec-title"><h2>context window</h2><span class="muted mono">로그 스케일</span></div>
+      <div class="sec-title"><h2>context window</h2><span class="muted">로그 눈금</span></div>
       <div class="card chart" id="chart-context"></div>
     </div>
     <div>
-      <div class="sec-title"><h2>token당 KV cache</h2><span class="muted mono">BF16 · 전체 layer 합</span></div>
+      <div class="sec-title"><h2>token당 KV cache</h2><span class="muted">BF16, 전체 layer 합</span></div>
       <div class="card chart" id="chart-kv"></div>
       <p class="muted chart-note">공식: 2 × layer × KVhead × head_dim × 2바이트. MLA는 (잠재 차원 + RoPE 차원) × layer × 2바이트로 계산합니다. sliding window layer는 긴 입력에서 cache 상한이 생기므로, 실제 사용량은 이 막대보다 작습니다.</p>
     </div>
   </section>
 
   <section>
-    <div class="sec-title"><h2>상세 비교표</h2><span class="muted mono">열 머리를 클릭하면 alignment</span></div>
+    <div class="sec-title"><h2>표로 비교하기</h2><span class="muted">열 제목을 누르면 정렬됩니다</span></div>
     <div class="table-wrap card">
       <table class="cmp-table" id="cmp-table">
         <thead><tr>

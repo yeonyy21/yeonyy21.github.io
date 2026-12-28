@@ -46,11 +46,11 @@
       const color = gcol[comps[ci].group];
       const g = el("g", { class: "tl-dot", style: "cursor:pointer" }, svg);
       if (note) {
-        el("rect", { x: cx - 7, y: cy - 7, width: 14, height: 14, transform: `rotate(45 ${cx} ${cy})`, fill: color, stroke: "var(--primary)", "stroke-width": 1.5, style: `filter: drop-shadow(0 0 6px ${color})` }, g);
+        el("rect", { x: cx - 7, y: cy - 7, width: 14, height: 14, transform: `rotate(45 ${cx} ${cy})`, fill: color, stroke: "var(--primary)", "stroke-width": 1.5 }, g);
       } else {
         el("circle", { cx, cy, r: 6, fill: color, opacity: 0.85 }, g);
       }
-      g.addEventListener("mousemove", (e) => VizTip.show(`<b>${esc(p.t)}</b><span class="mono muted">${p.y} · ${esc(comps[ci].ko)}</span><br>${p.cls === "theory" ? "🧠" : "⚔"} ${esc(p.attack)}${note ? '<br><span style="color:var(--c-paper)">◆ 해부 노트 있음 — 클릭</span>' : ""}`, e));
+      g.addEventListener("mousemove", (e) => VizTip.show(`<b>${esc(p.t)}</b><span class="mono muted">${p.y} · ${esc(comps[ci].ko)}</span><br>${esc(p.attack)}${note ? '<br><span style="color:var(--c-paper)">이 블로그에 노트가 있습니다</span>' : ""}`, e));
       g.addEventListener("mouseleave", () => VizTip.hide());
       g.addEventListener("click", () => { location.href = note || (p.cls === "theory" ? p.url : (p.id ? "https://arxiv.org/abs/" + p.id : p.url)); });
     });
@@ -66,7 +66,7 @@
     cards.forEach((c) => {
       const tg = c.dataset.targets.split(" ");
       const ok =
-        (!F.kind.size || F.kind.has(c.dataset.kind)) &&
+        (!F.kind.size || F.kind.has(c.dataset.kind) || (c.dataset.kind === "model" && F.kind.has("theory"))) &&
         (!F.targets.size || tg.some((t) => F.targets.has(t))) &&
         (!F.class.size || F.class.has(c.dataset.class)) &&
         (!F.access.size || F.access.has(c.dataset.access)) &&
@@ -76,6 +76,7 @@
     });
     document.getElementById("paper-count").textContent = n + "편";
     document.getElementById("paper-empty").hidden = n > 0;
+    document.getElementById("paper-reset").hidden = !Object.values(F).some((s) => s.size);
   };
   document.getElementById("paper-filters").addEventListener("click", (e) => {
     const b = e.target.closest("button[data-f]"); if (!b) return;

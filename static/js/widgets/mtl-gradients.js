@@ -1,6 +1,6 @@
 // multi-task learning: 공유 parameter 위에서 두 작업의 gradient가 충돌할 때
 W.register("mtl-gradients", (host) => {
-  W.head(host, "MTL — 두 작업의 gradient가 싸울 때", "2D vector 계산");
+  W.head(host, "두 과제의 gradient가 부딪힐 때", "2D vector 계산");
   const C = W.colors();
   let ang = 120, w = 0.5, mag = 1, pc = false;
   const ctl = W.controls(host);
@@ -45,7 +45,7 @@ W.register("mtl-gradients", (host) => {
     W.s("text", { x: bx, y: 70, "font-size": 11, fill: C.sec, text: "g·gᵢ > 0 → 그 작업의 loss 감소" }, svg);
     bar(110, "Task 1 개선도", d1, C.attn); bar(150, "Task 2 개선도", d2, C.paper);
     out.innerHTML = "";
-    [[cos.toFixed(3), "cos(g₁, g₂)"], [cos < 0 ? "⚠ 충돌" : "협력", "gradient 관계"], [(d1 < 0 || d2 < 0) ? "한 작업이 희생됨" : "둘 다 개선", "이번 스텝 결과"]].forEach(([b, s], i) =>
+    [[cos.toFixed(3), "cos(g₁, g₂)"], [cos < 0 ? "충돌" : "협력", "gradient 관계"], [(d1 < 0 || d2 < 0) ? "한 작업이 희생됨" : "둘 다 개선", "이번 스텝 결과"]].forEach(([b, s], i) =>
       out.append(W.h("div", {}, W.h("b", { style: (i === 1 && cos < 0) || (i === 2 && (d1 < 0 || d2 < 0)) ? `color:${C.attack}` : "" }, b), W.h("span", {}, s))));
   }
   draw();

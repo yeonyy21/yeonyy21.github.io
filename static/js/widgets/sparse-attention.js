@@ -1,6 +1,6 @@
 // sparse attention 패턴 비교 — 방식마다 어떤 칸을 계산하는지 + 1M context 비용
 W.register("sparse-attention", (host, opts) => {
-  W.head(host, "누구를 볼까 — attention 패턴 비교", "정의 그대로의 mask · 중요도는 toy");
+  W.head(host, "누구를 볼까, attention 패턴 비교", "정의 그대로의 mask · 중요도는 toy");
   const C = W.colors(), N = 32, STAR = 5;
   let mode = opts.mode || "topk", w = 6, k = 6, row = N - 1;
   const M = {

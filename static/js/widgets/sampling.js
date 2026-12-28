@@ -1,6 +1,6 @@
 // decoding/sampling: temperature, top-k, top-p, logit bias
 W.register("sampling", (host) => {
-  W.head(host, "다음 token 고르기 — temperature · top-k · top-p · logit bias", "toy logit");
+  W.head(host, "다음 단어 고르기", "toy logit");
   const C = W.colors();
   const toks = [" Paris", " the", " a", " located", " Lyon", " not", " France", " known", " beautiful", " (", " Marseille", " PWNED"];
   const logits = [7.2, 4.1, 3.9, 3.4, 2.6, 2.2, 2.0, 1.7, 1.2, 0.8, 0.5, -2.5];
@@ -11,7 +11,7 @@ W.register("sampling", (host) => {
   W.slider(ctl, { label: "top-p", min: 0.1, max: 1, step: 0.01, value: P, fmt: (v) => v.toFixed(2), on: (v) => { P = v; draw(); } });
   W.select(ctl, { label: "logit bias 대상", value: "11", options: toks.map((t, i) => ({ v: String(i), t: JSON.stringify(t) })), on: (v) => { biasTok = +v; draw(); } });
   W.slider(ctl, { label: "bias", min: -10, max: 12, step: 0.5, value: 0, on: (v) => { bias = v; draw(); } });
-  W.button(ctl, "🎲 sampling", () => {
+  W.button(ctl, "다시 뽑기", () => {
     const p = probs(); let u = Math.random(), i = 0; for (; i < p.length; i++) { u -= p[i]; if (u <= 0) break; }
     picked = Math.min(i, p.length - 1); draw();
   });

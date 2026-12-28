@@ -1,13 +1,13 @@
 // GRPO — 같은 문제의 답 8개를 서로 비교해 advantage 계산 (표본 표준편차, trl과 같은 방식)
 W.register("grpo", (host) => {
-  W.head(host, "GRPO — 같은 문제를 푼 답끼리 비교하기", "답을 클릭해 정답/오답을 바꿔 보세요");
+  W.head(host, "GRPO, 같은 문제를 푼 답끼리 비교하기", "답을 클릭해 정답/오답을 바꿔 보세요");
   const C = W.colors(), G = 8;
   let r = [1, 0, 0, 1, 0, 0, 0, 0], p = 0.25, scale = "std", seed = 7;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   const ctl = W.controls(host);
   W.slider(ctl, { label: "모델이 이 문제를 맞힐 확률", min: 0, max: 1, step: 0.05, value: p, fmt: (v) => Math.round(v * 100) + "%", on: (v) => { p = v; roll(); } });
   W.select(ctl, { label: "normalize", value: scale, options: [{ v: "std", t: "평균을 빼고 std로 나누기 (GRPO)" }, { v: "none", t: "평균만 빼기 (Dr. GRPO 방식)" }], on: (v) => { scale = v; draw(); } });
-  W.button(ctl, "🎲 답 8개 다시 뽑기", () => roll());
+  W.button(ctl, "답 8개 다시 뽑기", () => roll());
   const out = host.appendChild(W.h("div", { class: "w-out" })), stage = host.appendChild(W.h("div"));
   function roll() { r = Array.from({ length: G }, () => (rnd() < p ? 1 : 0)); draw(); }
   function draw() {

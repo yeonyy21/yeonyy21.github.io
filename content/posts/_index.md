@@ -1,4 +1,4 @@
 ---
 title: "글"
-description: "회고, 에세이, 그 밖의 이야기"
+description: "BoB와 화이트햇스쿨 후기, 그 밖의 기록"
 ---

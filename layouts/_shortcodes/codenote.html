@@ -4,7 +4,7 @@
 {{- with .Get "line" }}{{ $url = printf "%s#L%s" $url . }}{{ end -}}
 <div class="codenote">
   <a class="codenote-link" href="{{ $url }}" target="_blank" rel="noopener">
-    <span class="codenote-gh">⌥ 공식 구현</span>
+    <span class="codenote-gh">공식 코드</span>
     <span class="mono">{{ $repo }}/<b>{{ $path }}</b>{{ with .Get "fn" }} · <i>{{ . }}()</i>{{ end }}</span>
     <span class="codenote-arrow">↗</span>
   </a>

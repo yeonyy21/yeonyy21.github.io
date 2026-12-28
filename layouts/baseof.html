@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+{{- /* PaperMod baseof를 바탕으로, 글 페이지에 문서형 3단 레이아웃(글 목록 · 본문 · 목차)을 더한다 */ -}}
+{{- $theme := site.Params.defaultTheme | default "auto" }}
+<html lang="{{ site.Language }}" dir="{{ .Language.Direction | default "auto" }}" data-theme="{{ $theme }}">
+
+<head>
+    {{- partial "head.html" . }}
+</head>
+
+{{- $isList := or (ne .Kind "page") (eq .Layout "archives") (eq .Layout "search") -}}
+{{- $isDoc := and (not $isList) (in (slice "foundations" "papers" "posts") .Section) }}
+<body class="{{ if $isList }}list{{ else if $isDoc }}doc{{ end }}" id="top">
+    <a class="skip" href="#main">본문으로 건너뛰기</a>
+    {{ partialCached "header.html" . .Page -}}
+    {{- if $isDoc }}
+    <div class="docs">
+        <aside class="docs-side">
+            <button class="docs-side-btn" type="button" aria-expanded="false" aria-controls="docs-nav">{{ .CurrentSection.Title }} 글 목록</button>
+            {{ partial "docs-nav.html" . }}
+        </aside>
+        {{- $gl := "" }}{{ if in (slice "foundations" "papers") .Section }}{{ $gl = (hugo.Data.glossary | jsonify | resources.FromString "glossary.json" | fingerprint).RelPermalink }}{{ end }}
+        <main class="main" id="main"{{ with $gl }} data-glossary="{{ . }}"{{ end }}>
+            {{- block "main" . }}{{ end }}
+        </main>
+        <aside class="docs-toc" aria-label="이 글의 목차">
+            {{- if .Param "ShowToc" }}{{ partial "toc.html" . }}{{ end }}
+        </aside>
+    </div>
+    {{- else }}
+    <main class="main" id="main">
+        {{- template "main" . }}
+    </main>
+    {{- end }}
+    {{ partialCached "footer.html" . .Layout .Kind (.Param "hideFooter") (.Param "ShowCodeCopyButtons") -}}
+</body>
+
+</html>

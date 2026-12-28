@@ -11,8 +11,8 @@
   w: 210
   h: 64
   page: /foundations/training-pipeline/
-  desc: 웹 크롤링·코드·책 등 수조 token 규모의 pretraining 말뭉치와 fine-tuning 데이터.
-  surface: 누구나 웹에 글을 쓸 수 있고, 데이터는 사람이 다 검수할 수 없을 만큼 크다. 학습은 데이터의 출처를 따지지 않고 통계적으로 흡수한다. 따라서 '데이터를 쓰는 사람'이 곧 '모델을 프로그래밍하는 사람'이 된다.
+  desc: "모델이 배우는 글입니다. 웹에서 모은 글과 책, 코드가 수조 token에 이르고, fine-tuning용 데이터도 여기에 들어갑니다."
+  surface: "누구나 웹에 글을 올릴 수 있고, 양이 너무 많아 사람이 다 확인하지 못합니다. 학습은 글의 출처를 따지지 않아서 데이터를 쓰는 사람이 모델의 행동까지 바꿉니다."
 
 - id: pretraining
   ko: "Objective"
@@ -23,8 +23,8 @@
   w: 210
   h: 64
   page: /foundations/mtl-mtp/
-  desc: 다음 token 예측(NTP), multi-task learning(MTL), multi-token prediction(MTP) 등 모델이 최소화하는 loss function.
-  surface: loss function은 '그럴듯한 다음 token'만 보상한다. 사실성·안전성은 목표 함수 밖에 있다. 그래서 암기(memorization)와 데이터 편향이 그대로 능력이 된다.
+  desc: "다음 단어 맞히기처럼 모델이 학습하는 동안 줄여 나가는 목표입니다. 여러 과제를 함께 배우는 MTL과 여러 단어를 함께 맞히는 MTP도 있습니다."
+  surface: "그럴듯한 다음 단어를 맞히면 상을 받습니다. 사실인지, 안전한지는 묻지 않습니다. 그래서 글을 통째로 외우거나 데이터의 편견을 그대로 배웁니다."
 
 - id: alignment
   ko: "Alignment"
@@ -35,8 +35,8 @@
   w: 210
   h: 64
   page: /foundations/training-pipeline/
-  desc: 지시 따르기·거절 행동을 가르치는 SFT, RLHF, DPO 등 사후 학습 단계.
-  surface: alignment은 pretraining으로 얻은 거대한 능력 위에 얹은 '얇은 행동 layer'다. 거절은 내부적으로 소수의 방향/회로에 의존한다. 그래서 적은 fine-tuning, 최적화된 suffix, activation 조작으로 비교적 쉽게 벗겨진다.
+  desc: "지시를 따르고 해로운 요청을 거절하도록 가르치는 단계입니다. SFT, RLHF, DPO가 여기에 속합니다."
+  surface: "이미 배운 능력 위에 얇게 덧입힌 습관입니다. 거절은 모델 안의 방향 몇 개에 몰려 있어서, 적은 양의 fine-tuning이나 특수한 문자열로도 벗겨집니다."
 
 - id: weights
   ko: "Weights"
@@ -47,8 +47,8 @@
   w: 280
   h: 64
   page: /foundations/quantization/
-  desc: 학습 결과물인 parameter tensor와 그 배포 형태(FP16/BF16, INT8/4, MXFP4 등).
-  surface: weight는 결국 메모리에 놓인 숫자다. 공개 weight는 white-box 공격(fine-tuning, 방향 제거)을 허용한다. quantization 변환은 '원본과 다른 모델'을 만든다. 물리 메모리의 비트 플립은 동작을 바꾼다.
+  desc: "학습이 끝나고 남은 숫자들입니다. BF16으로 두기도 하고 8 bit나 4 bit로 줄여 배포하기도 합니다."
+  surface: "weight가 공개되면 누구나 다시 학습시키거나 일부를 지울 수 있습니다. 숫자를 줄이면 원본과 다른 모델이 되고, 메모리의 bit 하나만 뒤집혀도 행동이 바뀝니다."
 
 - id: context
   ko: "Context Window"
@@ -59,8 +59,8 @@
   w: 170
   h: 262
   page: /foundations/context-window/
-  desc: system prompt·대화 이력·검색 문서·도구 출력이 하나의 token sequence로 이어 붙은 입력 공간.
-  surface: 모델에게는 '명령'과 '데이터'를 구분하는 채널이 없다. 모든 것이 같은 token 스트림이다. 게다가 context가 길어질수록 in-context learning이 강해져 alignment보다 prompt 내 예시를 따른다.
+  desc: "system prompt, 지난 대화, 검색한 문서, 도구의 결과가 한 줄로 이어 붙는 입력 공간입니다."
+  surface: "명령과 데이터를 나누는 칸이 없어 모두 같은 글로 읽힙니다. 글이 길어지면 안전 학습보다 앞에 나온 예시를 더 따르기도 합니다."
 
 - id: tokenizer
   ko: "Tokenizer"
@@ -71,8 +71,8 @@
   w: 112
   h: 66
   page: /foundations/tokenizer-embedding/
-  desc: 텍스트를 BPE 등으로 정수 token id sequence로 바꾸는 전처리기.
-  surface: 어휘(vocab)는 학습 데이터와 따로 만들어진다. 그래서 거의 학습되지 않은 'glitch token'이 존재한다. 같은 문자열도 여러 방식으로 tokenize될 수 있어 필터를 우회할 여지가 생긴다.
+  desc: "글을 token이라는 조각으로 자르고 번호를 붙입니다."
+  surface: "단어장은 모델과 다른 데이터로 만들어집니다. 그래서 거의 배우지 못한 token이 생깁니다. 같은 글도 다르게 잘릴 수 있어 필터를 피해 갈 틈이 됩니다."
 
 - id: embedding
   ko: "Embedding"
@@ -83,8 +83,8 @@
   w: 112
   h: 66
   page: /foundations/tokenizer-embedding/
-  desc: token id를 d차원 vector로 바꾸는 lookup 테이블. 모든 연산의 출발점.
-  surface: embedding 공간은 연속적이다. 그래서 gradient로 '어떤 token을 넣을지' 최적화할 수 있다(GCG). 문장 embedding은 원문을 거의 복원할 만큼 정보를 담고 있다(vec2text).
+  desc: "token 번호를 숫자 묶음으로 바꾸는 표입니다. 모든 계산이 여기서 시작합니다."
+  surface: "숫자는 조금씩 바꿀 수 있어서 어떤 단어를 넣으면 좋을지 gradient로 찾아낼 수 있습니다. 문장을 바꾼 숫자에는 원문을 되살릴 만큼 정보가 남아 있습니다."
 
 - id: attention
   ko: "Self-Attention"
@@ -95,8 +95,8 @@
   w: 186
   h: 76
   page: /foundations/attention/
-  desc: softmax(QKᵀ/√d)·V. 각 token이 다른 token에서 정보를 끌어오는 유일한 통로.
-  surface: attention weight는 입력에 의해 결정된다. 그래서 공격자 token이 attention을 '끌어당겨' 다른 지시를 덮어쓸 수 있다. 입력 길이에 대해 연산·메모리가 O(n²)로 증가한다.
+  desc: "단어끼리 정보를 주고받는 곳입니다. 어떤 단어를 얼마나 볼지 점수를 매겨 정합니다."
+  surface: "어디를 볼지는 입력이 정합니다. 공격자의 글이 시선을 끌어당겨 다른 지시를 덮어쓰기도 합니다. 글이 두 배 길어지면 계산은 네 배로 늘어납니다."
 
 - id: kv-cache
   ko: "KV Cache"
@@ -107,8 +107,8 @@
   w: 186
   h: 62
   page: /foundations/kv-cache/
-  desc: 이미 계산한 Key/Value를 저장해 decoding을 빠르게 하는 메모리. prefix caching으로 요청 간에 공유되기도 한다.
-  surface: cache는 '이전에 누가 무엇을 보냈는지'에 따라 응답 속도를 바꾼다. 사용자 간에 공유되면 timing만으로 남의 prompt를 추측할 수 있다.
+  desc: "이미 읽은 단어의 계산을 저장해 두는 메모리입니다. 앞부분이 같은 요청끼리 나눠 쓰기도 합니다."
+  surface: "전에 누가 무엇을 보냈는지에 따라 응답 속도가 달라집니다. 사용자끼리 나눠 쓰면 시간만 재도 남의 prompt를 추측할 수 있습니다."
 
 - id: ffn
   ko: "FFN"
@@ -119,8 +119,8 @@
   w: 186
   h: 76
   page: /foundations/transformer-block/
-  desc: token별로 독립 적용되는 2 layer MLP(SwiGLU 등). 지식이 저장되는 곳으로 여겨진다.
-  surface: FFN 뉴런·방향은 특정 개념(거절, 독성 등)과 연결된다. 특정 뉴런/weight만 바꿔도 행동이 크게 달라진다. backdoor trigger가 숨는 곳이기도 하다.
+  desc: "attention이 모은 정보를 단어마다 따로 소화합니다. 지식이 많이 저장된 곳으로 여겨집니다."
+  surface: "거절이나 독성 같은 개념과 이어진 부분이 있습니다. 숫자 몇 개만 바꿔도 행동이 크게 달라지고 backdoor가 숨기도 합니다."
 
 - id: moe-router
   ko: "MoE Router"
@@ -131,8 +131,8 @@
   w: 186
   h: 62
   page: /foundations/moe/
-  desc: token마다 상위 k개 expert만 골라 FFN을 실행하는 희소(sparse) 구조.
-  surface: routing은 batch 안의 다른 요청과 용량(capacity)을 공유할 수 있다. 그러면 남의 token이 내 routing을 바꾸고, 그 차이가 출력으로 새어 나온다. routing 결정 자체도 정보다.
+  desc: "단어마다 expert 몇 개만 골라 일을 맡깁니다."
+  surface: "expert가 받을 수 있는 단어 수를 여러 요청이 나눠 쓰는 경우가 있습니다. 남의 단어 때문에 내 결과가 바뀌면 그 차이로 정보가 샙니다."
 
 - id: residual
   ko: "Residual Stream"
@@ -143,8 +143,8 @@
   w: 400
   h: 40
   page: /foundations/residual-norm/
-  desc: 모든 layer가 읽고 더해 쓰는 d차원 '공유 버스'. layer를 거치며 표현이 누적된다.
-  surface: 고수준 개념(거절, 진실성 등)이 residual stream의 선형 방향으로 표현된다. white-box 공격자는 그 방향 하나를 지우거나 더해서 행동을 조종할 수 있다.
+  desc: "모든 layer가 읽고 더해 쓰는 공용 통로입니다. layer를 지날수록 정보가 쌓입니다."
+  surface: "거절이나 진실 여부 같은 개념이 이 통로의 방향으로 적혀 있습니다. 내부를 볼 수 있는 공격자는 방향 하나를 지우거나 더해 행동을 바꿉니다."
 
 - id: logits
   ko: "LM Head"
@@ -155,8 +155,8 @@
   w: 100
   h: 66
   page: /foundations/decoding-sampling/
-  desc: 마지막 hidden state(h차원)를 어휘 크기 v의 점수로 projection하는 W ∈ ℝ^{v×h}.
-  surface: h ≪ v이므로 모든 logit vector는 h차원 부분공간 안에 놓인다. 따라서 API 출력(logprob, logit bias)만으로 hidden dimension과 마지막 layer weight를 복원할 수 있다.
+  desc: "마지막 계산 결과를 단어장 전체의 점수로 바꾸는 행렬입니다."
+  surface: "점수표는 길어 보여도 훨씬 좁은 공간에 놓입니다. API가 주는 점수를 모으면 모델의 크기와 마지막 weight가 드러납니다."
 
 - id: decoding
   ko: "Decoding"
@@ -167,8 +167,8 @@
   w: 96
   h: 66
   page: /foundations/decoding-sampling/
-  desc: 확률분포에서 token을 고르고(temperature, top-p, speculative) 한 token씩 스트리밍하는 단계.
-  surface: token은 하나씩, 데이터에 따라 다른 속도로 나간다. 그래서 암호화된 패킷의 크기·timing만 봐도 응답 내용을 추측할 수 있다. 특정 decoding 설정은 암기된 학습 데이터를 쏟아내게 만든다.
+  desc: "점수표에서 단어 하나를 골라 내보냅니다. temperature와 top-p가 여기서 쓰입니다."
+  surface: "단어는 하나씩, 내용에 따라 다른 속도로 나갑니다. 암호화된 packet의 크기와 시간만 봐도 내용을 추측할 수 있습니다. 설정에 따라 외운 학습 데이터가 쏟아지기도 합니다."
 
 - id: rag
   ko: "RAG"
@@ -179,8 +179,8 @@
   w: 250
   h: 58
   page: /foundations/rag-agents/
-  desc: 질문과 비슷한 문서를 embedding 검색으로 찾아 context에 넣는 구조.
-  surface: 검색기는 '비슷함'만 본다. 공격자가 지식베이스에 문서 몇 개만 심어도 특정 질문의 답을 조작할 수 있다. 검색된 문서는 그대로 context에 들어간다.
+  desc: "질문과 비슷한 문서를 찾아 입력에 넣어 줍니다."
+  surface: "검색기는 비슷한지만 봅니다. 문서 몇 개만 심어도 특정 질문의 답을 바꿀 수 있습니다."
 
 - id: agent
   ko: "Agent"
@@ -191,8 +191,8 @@
   w: 250
   h: 58
   page: /foundations/rag-agents/
-  desc: 모델이 도구(웹, 코드 실행, 메일, API)를 호출하고 그 결과를 다시 읽는 루프.
-  surface: 도구 출력(웹페이지, 메일)은 신뢰할 수 없는 데이터다. 그런데 context에 들어가면 명령처럼 작동한다. 모델이 권한(전송, 결제, 실행)을 가지면 prompt injection이 실제 피해가 된다.
+  desc: "모델이 웹, 메일, 코드 실행 같은 도구를 쓰고 결과를 다시 읽습니다."
+  surface: "도구가 가져온 글은 믿을 수 없는데, 입력에 들어가면 명령처럼 읽힙니다. 모델이 보내기나 결제 권한을 가지면 속는 순간 실제 피해가 생깁니다."
 
 - id: gpu
   ko: "GPU & Serving"
@@ -203,5 +203,5 @@
   w: 1132
   h: 52
   page: /foundations/gpu-architecture/
-  desc: HBM·SRAM·tensor core, batch scheduling, prefix cache, quantization kernel 등 모델이 실제로 돌아가는 하드웨어·runtime.
-  surface: 여러 사용자가 같은 GPU·batch·cache를 공유한다. 메모리 초기화 누락, timing 차이, 비트 플립 같은 고전적 하드웨어 보안 문제가 모델 수준의 유출과 조작으로 이어진다.
+  desc: "모델이 실제로 돌아가는 하드웨어와 서비스 프로그램입니다. GPU 메모리와 계산기, 여러 요청을 묶는 일까지 포함합니다."
+  surface: "여러 사용자가 같은 GPU와 묶음, cache를 나눠 씁니다. 지우지 않은 메모리, 시간 차이, 뒤집힌 bit 같은 오래된 하드웨어 보안 문제가 모델의 정보 유출로 이어집니다."

@@ -32,35 +32,32 @@
   fill: var(--entry);
   stroke: color-mix(in srgb, var(--gc) 60%, transparent);
   stroke-width: 1.5;
-  transition: stroke-width .2s, fill .2s, filter .2s;
+  transition: stroke-width .2s, fill .2s;
 }
 .arch .comp-heat { fill: var(--gc); opacity: 0; pointer-events: none; transition: opacity .4s; }
 .arch .comp .ko { fill: var(--primary); font-weight: 700; font-size: 15px; letter-spacing: -.02em; pointer-events: none; }
 .arch .comp .en { fill: var(--secondary); font-family: var(--font-mono); font-size: 10.5px; font-weight: 400; pointer-events: none; }
 .arch .comp:hover .comp-box, .arch .comp:focus-visible .comp-box, .arch .comp.active .comp-box {
   stroke: var(--gc); stroke-width: 2.6; fill: color-mix(in srgb, var(--gc) 14%, var(--entry));
-  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--gc) 55%, transparent));
 }
 .arch .ctx-seg { fill: color-mix(in srgb, var(--c-mem) 9%, transparent); stroke: color-mix(in srgb, var(--c-mem) 35%, transparent); stroke-dasharray: 3 3; }
 .arch .ctx-seg-3, .arch .ctx-seg-2 { fill: color-mix(in srgb, var(--c-sys) 9%, transparent); stroke: color-mix(in srgb, var(--c-sys) 40%, transparent); }
 .arch .ctx-seg-t { font-family: var(--font-mono); font-size: 9.5px; fill: var(--secondary); pointer-events: none; letter-spacing: .06em; }
 
-.arch .badge circle { fill: var(--c-attack); filter: drop-shadow(0 0 6px color-mix(in srgb, var(--c-attack) 70%, transparent)); }
+.arch .badge circle { fill: var(--c-attack); }
 .arch .badge text { fill: #fff; font: 700 11.5px var(--font-mono); pointer-events: none; }
 
 /* highlight (attack tone) */
 .arch .comp.hl { --gc: var(--c-attack); }
-.arch .comp.hl .comp-box { stroke: var(--c-attack); stroke-width: 2.6; fill: color-mix(in srgb, var(--c-attack) 16%, var(--entry)); animation: hlpulse 2.2s ease-in-out infinite; }
+.arch .comp.hl .comp-box { stroke: var(--c-attack); stroke-width: 2.6; fill: color-mix(in srgb, var(--c-attack) 16%, var(--entry)); }
 .arch.tone-here .comp.hl { --gc: var(--c-attn); }
-.arch.tone-here .comp.hl .comp-box { stroke: var(--c-attn); fill: color-mix(in srgb, var(--c-attn) 18%, var(--entry)); animation-name: herepulse; }
+.arch.tone-here .comp.hl .comp-box { stroke: var(--c-attn); fill: color-mix(in srgb, var(--c-attn) 18%, var(--entry)); }
 .arch.has-hl .comp:not(.hl) { opacity: .38; }
 .arch.has-hl .comp:not(.hl):hover { opacity: 1; }
-@keyframes hlpulse { 0%,100% { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--c-attack) 50%, transparent)); } 50% { filter: drop-shadow(0 0 16px var(--c-attack)); } }
-@keyframes herepulse { 0%,100% { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--c-attn) 50%, transparent)); } 50% { filter: drop-shadow(0 0 16px var(--c-attn)); } }
 
 /* filter-driven dimming on atlas */
 .arch .comp.dim { opacity: .22; }
-.arch .comp.glow .comp-box { stroke: var(--fc, var(--c-attack)); stroke-width: 2.8; filter: drop-shadow(0 0 12px var(--fc, var(--c-attack))); }
+.arch .comp.glow .comp-box { stroke: var(--fc, var(--c-attack)); stroke-width: 2.8; }
 
 /* heat mode (radar) */
 .arch-heat .comp-heat { opacity: calc(var(--heat, 0) * .55); }

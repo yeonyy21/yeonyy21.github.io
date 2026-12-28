@@ -1,0 +1,5 @@
+{{- /* 모델 단면도 한 줄: data/models.yaml 의 layer_kinds 를 layer 수만큼 펼친다. 인자: model */ -}}
+{{- $m := . -}}{{- $p := $m.layer_kinds | default "G" -}}{{- $len := len $p -}}
+<span class="strip" style="--n:{{ $m.layers }}" aria-hidden="true">
+{{- range $i := seq 0 (sub $m.layers 1) }}<i class="k-{{ substr $p (mod $i $len) 1 }}"></i>{{ end -}}
+</span>

@@ -1,0 +1,11 @@
+{{- define "main" }}
+<div class="wide">
+  <section class="page-hero">
+    <h1>글</h1>
+    <p class="lead">교육을 듣고 남긴 후기와 그 밖의 기록입니다. 예전 블로그에 있던 화이트햇스쿨 글도 이곳으로 옮겼습니다.</p>
+  </section>
+  <div class="note-list">
+    {{- range .RegularPages.ByDate.Reverse }}{{ partial "note-row.html" . }}{{ end }}
+  </div>
+</div>
+{{- end }}

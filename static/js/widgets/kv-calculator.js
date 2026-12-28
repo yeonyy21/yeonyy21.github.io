@@ -29,7 +29,7 @@ W.register("kv-calculator", (host, opts) => {
     const total = bt * seq * batch;
     const wbytes = m.params_total * 1e9 * 2;
     out.innerHTML = "";
-    hyb.innerHTML = m.kv_layers ? `⚠ <b>${m.name}</b>은 hybrid 구조라 ${m.layers} layer 중 <b>${m.kv_layers} layer만</b> KV cache를 쌓습니다(나머지는 linear attention state 또는 sliding window). 아래 값은 그 ${m.kv_layers} layer 기준입니다.` : "";
+    hyb.innerHTML = m.kv_layers ? `<b>${m.name}</b>은 hybrid 구조라 ${m.layers} layer 중 <b>${m.kv_layers} layer만</b> KV cache를 쌓습니다(나머지는 linear attention state 또는 sliding window). 아래 값은 그 ${m.kv_layers} layer 기준입니다.` : "";
     if (m.kv_factor === 1) hyb.innerHTML += ` 이 모델의 global attention은 K와 V를 하나로 합칩니다(<code>attention_k_eq_v</code>). 그래서 <b>한 벌만 저장한다고 가정</b>해 계산했습니다. 실제 구현이 K와 V를 따로 저장하면 2배가 됩니다.`;
     [[W.fmtBytes(bt), "token당 KV"], [W.fmtBytes(total), `총 KV (${fmtTokens(seq)} × ${batch})`], [W.fmtBytes(wbytes), "weight (BF16)"], [((total + wbytes) / 80e9).toFixed(2) + " 장", "필요한 H100 80GB"]].forEach(([b, s], i) =>
       out.append(W.h("div", {}, W.h("b", { style: i === 1 && total > 80e9 ? `color:${C.attack}` : "" }, b), W.h("span", {}, s))));
@@ -49,7 +49,7 @@ W.register("kv-calculator", (host, opts) => {
       let d = ""; for (let p = 10; p <= 20; p += 0.25) d += (d ? "L" : "M") + xs(2 ** p) + " " + ys(b * 2 ** p);
       const cur = (mode2 === mode);
       W.s("path", { d, fill: "none", stroke: col, "stroke-width": cur ? 3.5 : 1.8, opacity: cur ? 1 : 0.7, style: cur ? `filter: drop-shadow(0 0 6px ${col})` : "" }, svg);
-      W.s("text", { x: L + Wd + 8, y: ys(b * 2 ** 20) + 4, "font-size": 11, "font-weight": cur ? 700 : 400, fill: col, text: `${mode2}${cur ? " ◀ 이 모델" : ""}` }, svg);
+      W.s("text", { x: L + Wd + 8, y: ys(b * 2 ** 20) + 4, "font-size": 11, "font-weight": cur ? 700 : 400, fill: col, text: `${mode2}${cur ? " (이 모델)" : ""}` }, svg);
     });
     W.s("circle", { cx: xs(seq), cy: ys(total), r: 6, fill: C.pri }, svg);
     if (sel.value !== m.id) sel.value = m.id;
