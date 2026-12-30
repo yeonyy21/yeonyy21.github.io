@@ -2,6 +2,7 @@
 title: "Linear attention, 회의록 대신 화이트보드 한 장"
 linkTitle: "Linear attention"
 description: "읽은 글을 모두 저장하지 않고 크기가 정해진 메모리에 고쳐 적는 attention입니다. 왜 잊어버리는지, Gated DeltaNet이 어떻게 고쳤는지 숫자로 따라갑니다."
+terms: [attention, softmax, kv-cache, qkv, sparse-attention]
 weight: 43
 stage: 4
 icon: "♾️"
@@ -26,17 +27,21 @@ refs:
 
 ## softmax를 떼어 내면
 
-attention에서 softmax를 빼면 곱하는 순서를 바꿔도 됩니다.
+보통 attention은 단어끼리의 점수표를 끝까지 만든 다음 softmax로 비율을 냅니다. 비율을 내려면 한 줄의 점수가 모두 있어야 해서 표를 건너뛸 수 없습니다. softmax를 빼면 이 제약이 사라져 곱하는 순서를 바꿔도 됩니다.
 
 $$\underbrace{(QK^\top)}_{n\times n}V \;=\; Q\underbrace{(K^\top V)}_{d\times d}$$
 
-왼쪽은 단어 수만큼 커지는 n × n 표를 만들지만, 오른쪽은 d × d 행렬 하나로 끝납니다. 단어가 100만 개여도 크기가 같습니다. 이 행렬을 단어마다 고쳐 쓰는 식으로 적으면 이렇게 됩니다.
+왼쪽은 단어 수만큼 커지는 n × n 표를 만들지만, 오른쪽은 d × d 행렬 하나로 끝납니다. d는 단어 하나를 나타내는 숫자의 개수라서 글이 길어져도 바뀌지 않습니다. 단어가 1,000개이고 d가 128이라면 왼쪽 표는 100만 칸, 오른쪽 행렬은 16,384칸입니다. 단어가 100만 개로 늘면 왼쪽은 1조 칸이 되지만 오른쪽은 그대로 16,384칸입니다.
+
+이 행렬을 단어마다 고쳐 쓰는 식으로 적으면 이렇게 됩니다.
 
 {{< eq tex="\mathbf{S}_t = \mathbf{S}_{t-1} + \boldsymbol{k}_t\boldsymbol{v}_t^\top, \qquad \boldsymbol{o}_t = \mathbf{S}_t^\top \boldsymbol{q}_t" caption="Linear attention (Kimi Linear 논문의 notation)" >}}
 \mathbf{S}_t \in \mathbb{R}^{d_k\times d_v} | state. 지금까지의 모든 (key, value) 쌍을 더해 놓은 화이트보드.
 \boldsymbol{k}_t\boldsymbol{v}_t^\top | "k를 찾으면 v가 나오게" 하는 기록 한 건. rank-1 행렬입니다.
 \boldsymbol{o}_t | 읽기. query와 비슷한 key로 저장한 value가 나옵니다.
 {{< /eq >}}
+
+왼쪽 식은 "어제까지의 화이트보드에 오늘 단어의 기록을 한 건 더한다"는 뜻입니다. 오른쪽 식은 "화이트보드에 질문을 던져 답을 읽는다"는 뜻입니다. 아래첨자 t는 몇 번째 단어인지를 나타냅니다.
 
 ## 덮어쓰지 못해서 생기는 문제
 
@@ -56,9 +61,9 @@ $$\underbrace{(QK^\top)}_{n\times n}V \;=\; Q\underbrace{(K^\top V)}_{d\times d}
 \beta_t \in [0,1] | 얼마나 세게 고칠지. token마다 모델이 정합니다.
 {{< /eq >}}
 
-이 식은 key로 읽었을 때 v가 나오게 하라는 문제를 gradient descent로 한 걸음 푸는 것과 같습니다. 글을 읽는 동안에도 작은 학습이 계속 일어나고 있습니다.
+gradient descent는 모델이 학습할 때 쓰는 방법으로, 틀린 만큼 숫자를 조금씩 고칩니다. delta rule의 식은 "이 key로 읽었을 때 v가 나오게 하라"는 문제를 gradient descent로 한 걸음 푸는 것과 같습니다. 글을 읽는 동안에도 작은 학습이 계속 일어나고 있습니다.
 
-그래도 비슷한 key끼리는 서로 간섭합니다. 위 예에서 [0.6, 0.8]이라는 비슷한 key에 1을 적으면, 새 key는 정확히 1이 되지만 수도를 다시 읽을 때 5가 아니라 3.8이 나옵니다. 크기가 정해진 메모리를 쓰는 한 피하기 어려운 문제입니다.
+그래도 비슷한 key끼리는 서로 간섭합니다. 위 예에서 [0.6, 0.8]이라는 비슷한 key에 1을 적으면, 새 key는 정확히 1이 되지만 수도를 다시 읽을 때 5가 아니라 3.8이 나옵니다. 두 key가 첫 번째 칸을 같이 쓰기 때문에, 새 값을 맞추려고 그 칸을 고치면 수도의 값도 딸려 움직입니다. 크기가 정해진 메모리를 쓰는 한 피하기 어려운 문제입니다.
 
 ### 잊는 기능도 필요하다
 
@@ -80,13 +85,13 @@ delta rule은 같은 key를 다시 적을 때만 지웁니다. 주제가 바뀌�
 | Gated DeltaNet | 있음 (head마다 숫자 하나) | 있음 | Qwen3-Next, Qwen4 |
 | KDA | 있음 (차원마다 다름) | 있음 | Kimi K3 |
 
-Mamba는 state space model(SSM)이라는 다른 출발점에서 나왔지만, 뒤에 나온 [Transformers are SSMs](https://arxiv.org/abs/2405.21060) 논문이 SSM과 linear attention을 같은 틀로 설명했습니다.
+Mamba는 state space model(SSM)이라는 다른 출발점에서 나왔습니다. SSM은 시간이 지나며 변하는 상태를 수식 하나로 이어 가는 방법으로, 원래 제어 공학에서 쓰던 도구입니다. 뒤에 나온 [Transformers are SSMs](https://arxiv.org/abs/2405.21060) 논문이 SSM과 linear attention을 같은 틀로 설명했습니다. 둘 다 읽은 내용을 정해진 크기의 상태에 담아 들고 갑니다.
 
 Mistral 5가 쓴 Gated DeltaProduct는 단어마다 고쳐 쓰기를 여러 번 합니다. 한 번에 여러 항목을 손보는 만큼 더 복잡한 변화를 따라갑니다. [Mistral 5 해부](/papers/mistral-5/)에서 이어집니다.
 
 ## 전부 바꾸지 않고 섞는 이유
 
-화이트보드는 정확히 베끼는 일에 약합니다. 3만 token 앞에 나온 비밀번호를 그대로 말해 보라고 하면 회의록이 훨씬 잘합니다. 그래서 요즘 모델은 둘을 섞습니다.
+화이트보드는 정확히 베끼는 일에 약합니다. 3만 token 앞에 나온 비밀번호를 그대로 말해 보라고 하면 회의록이 훨씬 잘합니다. 줄거리는 화이트보드로 충분하지만 전화번호는 회의록을 찾아봐야 합니다. 그래서 요즘 모델은 둘을 섞습니다. 이런 모델을 hybrid 모델이라고 부릅니다.
 
 {{< diagram caption="Qwen4의 layer 배치. 3개의 Gated DeltaNet 뒤에 1개의 sparse attention이 오는 묶음을 10번 반복합니다." >}}<svg viewBox="0 0 720 150" role="img" aria-label="3대1 hybrid 배치">
 <g style="fill:var(--c-attn);opacity:.3;stroke:var(--c-attn)"><rect x="20" y="30" width="120" height="50" rx="8"/><rect x="150" y="30" width="120" height="50" rx="8"/><rect x="280" y="30" width="120" height="50" rx="8"/></g><rect x="410" y="30" width="150" height="50" rx="8" style="fill:var(--c-mem);opacity:.4;stroke:var(--c-mem)"/>
@@ -134,6 +139,6 @@ print(S @ k1, S @ k2)              # 3.8 1.0  ← 비슷한 key끼리의 간섭
 
 ## 섞인 것은 다시 빼기 어렵다
 
-prompt injection을 막는 방법 가운데 믿을 수 없는 문서의 단어를 attention에서 가리는 방법이 있습니다. linear attention에서는 모든 단어가 판 하나에 섞여 들어가서, 나중에 특정 문서만 골라 빼기가 어렵습니다. linear attention을 섞은 모델이 늘수록 이 문제도 커집니다.
+prompt injection은 문서에 숨긴 명령으로 모델을 움직이는 공격입니다. 이를 막는 방법 가운데 믿을 수 없는 문서의 단어를 attention에서 가리는 방법이 있습니다. 단어마다 칸이 나뉜 KV cache에서는 그 칸만 가리면 됩니다. linear attention에서는 모든 단어가 판 하나에 섞여 들어가서, 나중에 특정 문서만 골라 빼기가 어렵습니다. linear attention을 섞은 모델이 늘수록 이 문제도 커집니다.
 
 짝을 이루는 sparse attention은 [앞 글](/foundations/efficient-attention/)에 있고, 논문은 [Gated Delta Networks 노트](/papers/gated-deltanet/)에서 자세히 읽습니다.

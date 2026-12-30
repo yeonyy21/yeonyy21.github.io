@@ -19,6 +19,7 @@ models: [deepseek-v4-pro, deepseek-v3]
 foundations: [efficient-attention, residual-norm, optimization, moe, training-pipeline]
 concepts: [attention, kv-cache, moe, residual, mtp, quantization]
 description: "DeepSeek-V4 보고서에서 달라진 네 가지를 봅니다. 단어를 묶어 압축하는 attention, 네 갈래 residual, Muon, 전문가를 합치는 학습을 예와 코드로 풉니다."
+terms: [kv-cache, mla, sparse-attention, residual, moe, muon]
 tldr: "단어를 4개씩, 128개씩 압축하는 두 가지 attention을 번갈아 쌓았습니다. 1M context에서 V3.2의 계산 27%, KV cache 10%만 씁니다."
 links:
   - { name: "모델 weight", url: "https://huggingface.co/collections/deepseek-ai/deepseek-v4" }
@@ -45,6 +46,8 @@ DeepSeek의 attention은 버전마다 문제를 하나씩 풀어 왔습니다.
 | V3.2 | 모든 token을 다 봐야 하나? | DSA: 중요한 것만 고르기 |
 | V4 | token마다 하나씩 저장해야 하나? | CSA, HCA: 여러 token을 하나로 합치기 |
 
+표의 token은 모델이 글을 읽는 단위로 단어 조각이라고 생각하면 되고, KV는 이미 읽은 token마다 저장해 두는 숫자 묶음입니다. V2는 묶음 하나의 크기를, V3.2는 볼 묶음의 수를, V4는 저장할 묶음의 수를 줄였습니다.
+
 agent와 긴 추론이 늘면서 context는 100만 token으로 가고 있습니다. V4-Pro는 전체 1.6T, 활성 49B짜리 모델인데 1M context에서 V3.2와 비교해 계산은 27%, KV cache는 10%만 씁니다.
 
 ## 묶어서 줄이는 CSA와 HCA
@@ -59,9 +62,9 @@ agent와 긴 추론이 늘면서 context는 100만 token으로 가고 있습니�
 
 {{< widget name="sparse-attention" mode="csa" >}}
 
-먼저 이웃한 단어의 KV를 합칩니다. 그냥 평균 내지 않고 모델이 정한 비율로 섞습니다. CSA는 4개를 하나로 줄이면서 앞의 4개까지 겹쳐서 봅니다. 묶음의 경계에서 문장이 잘리는 문제를 덜어 줍니다.
+먼저 이웃한 단어의 KV를 합칩니다. 그냥 평균 내지 않고 모델이 정한 비율로 섞습니다. "나는 어제 부산에 갔다"라면 "부산"의 비중을 크게 두는 식입니다. CSA(Compressed Sparse Attention)는 4개를 하나로 줄이면서 앞의 4개까지 겹쳐서 봅니다. 묶음의 경계에서 문장이 잘리는 문제를 덜어 줍니다.
 
-CSA는 여기서 한 번 더 고릅니다. 작은 전용 점수판이 어떤 묶음을 볼지 정합니다.
+CSA는 여기서 한 번 더 고릅니다. 압축한 묶음도 26만 개나 되기 때문입니다. indexer라는 작은 전용 점수판이 어떤 묶음을 볼지 정하고, 점수가 높은 1,024개만 자세히 봅니다. 아래 식은 이 점수를 매기는 계산입니다. 지금 단어의 질문과 묶음의 이름표를 곱하고, 음수는 0으로 바꾼 다음, 비중을 곱해 더합니다.
 
 {{< eq tex="I_{t,s} = \sum_{h=1}^{n_h^I} w_{t,h}\,\mathrm{ReLU}\big((\mathbf{q}^I_{t,h})^\top \mathbf{K}^{I\text{Comp}}_s\big)" caption="Lightning indexer의 점수 (표기는 단순화)" >}}
 \mathbf{q}^I_{t,h} | 지금 token의 indexer query. V4는 64개의 head를 씁니다.
@@ -73,7 +76,7 @@ w_{t,h} | head마다 다른 비중.
 
 ## 네 갈래로 늘린 residual
 
-보통 residual은 길이 하나입니다. Hyper-Connections는 네 갈래로 늘리고 서로 섞습니다. 표현력은 늘지만 섞는 행렬이 조금만 커도 61 layer를 지나며 숫자가 폭발합니다. mHC는 섞는 행렬의 행과 열을 각각 더하면 1이 되게 묶어 뒀습니다.
+residual은 layer가 계산한 결과를 원래 값에 더해 다음 층으로 넘기는 길입니다. 보통은 길이 하나입니다. Hyper-Connections는 네 갈래로 늘리고 서로 섞습니다. 표현력은 늘지만 섞는 행렬이 조금만 커도 61 layer를 지나며 숫자가 폭발합니다. 1.2를 61번 곱하면 6만이 넘습니다. mHC는 섞는 행렬의 행과 열을 각각 더하면 1이 되게 묶어 뒀습니다.
 
 {{< eq tex="\mathbf{X}_{l+1} = \mathbf{B}_l\mathbf{X}_l + \mathbf{C}_l\,\mathcal{F}_l(\mathbf{A}_l\mathbf{X}_l)" >}}
 \mathbf{A}_l | 4갈래를 하나로 모아 layer에 넣는 비율.
@@ -97,15 +100,15 @@ for M in (free, ds):
 
 ## 학습이 터지지 않게
 
-대부분의 weight를 AdamW 대신 [Muon](/foundations/optimization/)으로 학습합니다. embedding이나 normalization처럼 행렬로 보기 어려운 부분만 AdamW를 씁니다.
+모델은 틀린 만큼 숫자를 고치며 배우는데, 얼마나 고칠지 정하는 방법을 optimizer라고 합니다. 대부분의 weight를 널리 쓰이던 AdamW 대신 [Muon](/foundations/optimization/)으로 학습합니다. embedding이나 normalization처럼 행렬로 보기 어려운 부분만 AdamW를 씁니다.
 
-조 단위 MoE를 학습하면 loss가 갑자기 튀는데, 원인은 router였습니다. 이상한 값이 router를 흔들고 흔들린 router가 더 이상한 값을 만듭니다. V4는 expert를 고르는 일을 조금 전의 모델에게 미리 맡겨 둡니다. 화난 상태에서 바로 답장하지 않고 어제 정해 둔 규칙을 따르는 것과 비슷합니다. 시간이 약 20% 더 들어서 loss가 튈 때만 켭니다. 저자들도 왜 통하는지는 모른다고 적었습니다.
+조 단위 MoE를 학습하면 틀린 정도(loss)가 갑자기 튀는데, 원인은 단어를 어느 expert에게 보낼지 정하는 router였습니다. 이상한 값이 router를 흔들고 흔들린 router가 더 이상한 값을 만듭니다. V4는 expert를 고르는 일을 조금 전의 모델에게 미리 맡겨 둡니다. 화난 상태에서 바로 답장하지 않고 어제 정해 둔 규칙을 따르는 것과 비슷합니다. 시간이 약 20% 더 들어서 loss가 튈 때만 켭니다. 저자들도 왜 통하는지는 모른다고 적었습니다.
 
 post-training에서는 분야별 전문가 열 명 남짓을 따로 키운 다음 학생 하나에 합칩니다. [학습 과정](/foundations/training-pipeline/)에 설명이 있습니다.
 
 ## 결과
 
-base 모델끼리 비교한 표의 일부입니다.
+base 모델끼리 비교한 표의 일부입니다. base 모델은 대화하는 법을 가르치기 전의 모델입니다. AGIEval과 MMLU는 여러 과목의 시험 문제이고, MMLU-Pro는 보기를 늘려 더 어렵게 만든 시험입니다.
 
 | | V3.2 | V4-Flash | V4-Pro |
 |---|---|---|---|

@@ -14,6 +14,8 @@
     <p class="post-facts">{{ .ReadingTime }}분 정도 읽습니다{{ with .Params.widgets }} · 직접 움직여 보는 그림 {{ len . }}개{{ end }}</p>
   </header>
 
+  {{- partial "before-read.html" (dict "page" . "comps" $comps "tone" "here") }}
+
   {{- if (.Param "ShowToc") }}{{ partial "toc.html" . }}{{ end }}
   <div class="post-content md-content">{{ partial "anchored_headings.html" .Content }}</div>
 

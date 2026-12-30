@@ -18,6 +18,7 @@ models: [deepseek-v3, deepseek-r1, kimi-k3, glm-5.3]
 foundations: [mla, multi-head-attention, kv-cache, moe]
 concepts: [mla, gqa, mqa, kv-cache, rope, moe, svd]
 description: "K와 V를 작은 묶음으로 압축해 저장하는 MLA를 처음 내놓은 보고서입니다. 식 번호를 따라 읽고 V3 공식 코드와 맞춰 봅니다."
+terms: [kv-cache, mqa, gqa, mha, rope, qkv]
 tldr: "KV cache를 나눠 쓰면 성능이 떨어집니다. MLA는 나누지 않고 압축했습니다. 같은 조건에서 cache는 4~14%로 줄었는데 점수는 대부분 더 높았습니다."
 links:
   - { name: "V3 추론 코드", url: "https://github.com/deepseek-ai/DeepSeek-V3" }
@@ -34,7 +35,7 @@ tags: [attention, mla, kv-cache, deepseek]
 
 사진을 보관할 자리가 모자랄 때 방법은 두 가지입니다. 여러 사람이 앨범 한 권을 같이 쓰거나, 각자의 사진을 압축 파일로 저장하거나. 앨범을 같이 쓰면 찍고 싶은 사진을 포기해야 합니다. 압축 파일은 비슷한 사진이 많을수록 작아지면서도 거의 다 되살아납니다.
 
-[KV cache](/foundations/kv-cache/)를 줄이는 MQA와 GQA는 앨범을 같이 쓰는 쪽입니다. 대가가 얼마나 큰지 이 보고서가 직접 재 봤습니다. parameter 수를 7B로 맞춘 모델 세 개입니다.
+LLM은 이미 읽은 단어마다 Key와 Value라는 숫자 묶음을 저장해 두고 다시 씁니다. 이 저장 공간이 [KV cache](/foundations/kv-cache/)입니다. 이것을 줄이는 MQA와 GQA는 앨범을 같이 쓰는 쪽입니다. 여러 head가 K와 V 한 벌을 나눠 봅니다. 대가가 얼마나 큰지 이 보고서가 직접 재 봤습니다. parameter 수를 7B로 맞춘 모델 세 개입니다.
 
 | 7B dense | MQA | GQA (8 group) | MHA |
 |---|---|---|---|
@@ -42,6 +43,8 @@ tags: [attention, mla, kv-cache, deepseek]
 | MMLU | 37.9 | 41.2 | 45.2 |
 | C-Eval | 30.0 | 37.7 | 42.9 |
 | CMMLU | 34.6 | 38.4 | 43.5 |
+
+왼쪽의 BBH는 추론 문제, MMLU는 여러 과목의 영어 지식 문제, C-Eval과 CMMLU는 중국어 지식 문제입니다. 모두 높을수록 좋습니다. 오른쪽으로 갈수록 K와 V를 덜 나눠 씁니다.
 
 많이 나눠 쓸수록 점수가 뚜렷하게 떨어집니다. 그래서 DeepSeek는 압축을 택했습니다. 쉬운 설명은 [MLA 기초](/foundations/mla/)에 있고, 여기서는 보고서의 식 번호를 따라갑니다.
 
@@ -53,11 +56,15 @@ W^{DKV} | 줄이는 행렬. K와 V가 함께 씁니다.
 W^{UK}, W^{UV} | 펼치는 행렬. head마다 다른 K, V가 나옵니다.
 {{< /eq >}}
 
+h는 단어 하나의 숫자 묶음이고, 여기에 줄이는 행렬을 곱해 숫자 512개짜리 c를 만듭니다. 저장하는 것은 c뿐입니다. 필요할 때 펼치는 행렬을 곱해 K와 V로 되돌립니다.
+
 query도 비슷하게 압축하지만, 저장과는 상관없고 학습할 때 메모리를 아끼려는 목적입니다.
 
 ## RoPE와 부딪히는 문제
 
-펼치는 행렬을 query 쪽에 미리 곱해 두면 과거의 K를 일일이 펼치지 않아도 됩니다. 보고서는 이 요령을 absorb라고 부릅니다. 그런데 RoPE는 K를 위치마다 다른 각도로 돌립니다. 회전이 가운데 끼면 행렬을 미리 합칠 수 없습니다. 그래서 위치 정보만 담는 64차원짜리 작은 key를 따로 만들었습니다.
+펼치는 행렬을 query 쪽에 미리 곱해 두면 과거의 K를 일일이 펼치지 않아도 됩니다. 저장된 단어가 10만 개라면 10만 번 펼칠 일을 질문 한 번 바꾸는 일로 줄입니다. 보고서는 이 요령을 absorb라고 부릅니다.
+
+그런데 단어의 순서를 알려 주는 RoPE는 K를 위치마다 다른 각도로 돌립니다. 회전이 가운데 끼면 단어마다 계산이 달라져서 행렬을 미리 합칠 수 없습니다. 그래서 위치 정보만 담는 64차원짜리 작은 key를 따로 만들었습니다. 내용은 압축한 쪽에서, 순서는 작은 key에서 맡습니다.
 
 {{< eq tex="\mathbf{o}_{t,i} = \sum_{j=1}^{t}\mathrm{Softmax}_j\!\left(\frac{\mathbf{q}^\top_{t,i}\mathbf{k}_{j,i}}{\sqrt{d_h + d^R_h}}\right)\mathbf{v}^C_{j,i}, \qquad \mathbf{k}_{t,i} = [\mathbf{k}^C_{t,i};\, \mathbf{k}^R_t]" caption="식 (16)–(18)" >}}
 \mathbf{k}^C_{t,i} | 내용을 담은 key. latent에서 펼칩니다. 회전하지 않습니다.
@@ -123,4 +130,4 @@ Kimi K3는 4 layer마다 한 번씩 gate를 더한 MLA를 쓰고, GLM-5.3은 MLA
 
 대신 구현이 복잡합니다. 단어 하나의 크기만 줄였기 때문에 1M token이면 여전히 1M개를 저장해야 합니다.
 
-KV cache가 새어 나가면 원래 prompt를 되살릴 수 있다는 연구들이 있습니다. MLA의 cache는 숫자가 576개뿐이라 안전해 보이지만, 성능이 유지될 만큼 정보가 남아 있다는 사실을 잊으면 안 됩니다. 압축은 암호화가 아닙니다.
+KV cache는 사용자가 넣은 글에서 계산한 값이라, 새어 나가면 원래 prompt를 되살릴 수 있다는 연구들이 있습니다. MLA의 cache는 단어마다 숫자가 576개뿐이라 안전해 보이지만, 성능이 유지될 만큼 정보가 남아 있다는 사실을 잊으면 안 됩니다. 압축은 암호화가 아닙니다. 압축은 자리를 아끼려고 줄일 뿐이고, 되돌리는 방법을 숨기지 않습니다.

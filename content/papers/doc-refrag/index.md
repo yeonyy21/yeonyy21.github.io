@@ -18,6 +18,7 @@ contribution: "문서 이미지를 거칠게 압축해 두고, 질문과 관련�
 foundations: [vlm, rag-deep-dive, reasoning-rl, rag-2026]
 concepts: [rag, vlm, context-window]
 description: "표와 차트가 든 문서를 사진으로 찾아 읽는 RAG입니다. 모든 쪽을 흐리게 훑고 질문에 필요한 부분만 또렷하게 펼쳐, 이미지 token을 절반 아래로 줄였습니다."
+terms: [rag, vlm, token, grpo, context-window]
 tldr: "이미지 token 세 개를 하나로 줄여 두고, 작은 선택기가 고른 20%만 원래대로 펼칩니다. 한 장에 약 150 token으로 기존 모델보다 정확하게 답했습니다."
 links:
   - { name: "학회 본문 PDF", url: "https://aclanthology.org/2026.emnlp-main.377.pdf" }
@@ -36,7 +37,7 @@ tags: [rag, vlm, multimodal]
 
 보고서에서 답이 표나 그래프에 있으면 글자만 뽑아서는 놓치기 쉽습니다. 그래서 문서를 쪽 단위 사진으로 두고 [VLM](/foundations/vlm/)에게 바로 보여 주는 RAG가 늘었습니다.
 
-문제는 양입니다. 이 논문의 실험처럼 질문마다 20쪽을 찾아 넣고 한 쪽에 324 token을 쓰면 사진만 6,480 token입니다. 한 쪽에 2,000 token 안팎을 쓰는 모델이라면 4만을 넘습니다. 그런데 답은 보통 어느 한 쪽의 한 귀퉁이에 있습니다.
+문제는 양입니다. VLM은 그림도 token이라는 조각으로 바꿔 읽는데, 그림 한 장이 수백 조각이 됩니다. 이 논문의 실험처럼 질문마다 20쪽을 찾아 넣고 한 쪽에 324 token을 쓰면 사진만 6,480 token입니다. 한 쪽에 2,000 token 안팎을 쓰는 모델이라면 4만을 넘습니다. 그런데 답은 보통 어느 한 쪽의 한 귀퉁이에 있습니다.
 
 사람은 이럴 때 전부 훑어본 다음 필요한 표만 가까이 들여다봅니다. Doc-REFRAG도 같은 방법을 씁니다.
 
@@ -60,6 +61,8 @@ k | 하나로 묶는 token의 수. 기본값은 3입니다.
 p | 원래대로 펼치는 비율. 답할 때는 0.2를 씁니다.
 {{< /eq >}}
 
+기본값을 넣으면 324 ÷ 3 = 108묶음이 나옵니다. 그중 80%는 token 하나로 남고 20%는 세 개로 펼쳐지니 108 × (0.8 + 0.2 × 3) = 151입니다. 원래의 절반이 안 됩니다. 코드로 다른 비율도 계산해 보겠습니다.
+
 ```python
 def tokens(m=324, k=3, p=0.2):
     return m / k * (1 - p + p * k)
@@ -75,7 +78,7 @@ for k in (2, 3, 6):
 
 ## 어디를 펼칠지 배우는 법
 
-정답 위치가 표시된 데이터는 거의 없습니다. 그래서 선택기는 강화학습으로 배웁니다. 여러 가지로 골라 보고, 고른 결과를 받은 LLM이 답을 맞히면 상을 줍니다. [GRPO](/foundations/reasoning-rl/)와 같은 방식입니다. LLM은 그대로 두고 선택기만 고칩니다.
+정답 위치가 표시된 데이터는 거의 없습니다. 어느 칸을 펼쳐야 하는지 사람이 일일이 표시해 두지 않았기 때문입니다. 그래서 선택기는 강화학습으로 배웁니다. 여러 가지로 골라 보고, 고른 결과를 받은 LLM이 답을 맞히면 상을 줍니다. [GRPO](/foundations/reasoning-rl/)와 같은 방식입니다. LLM은 그대로 두고 선택기만 고칩니다.
 
 {{< codenote repo="Collab-Gen/Doc-REFRAG" path="docrefrag/selector.py" fn="ChunkSelector" line="22" branch="b6a722baf1a7413e1edcd9cb3ac86ffdf1bfc707" >}}
 질문 token을 평균 내어 하나로 만들고, 모든 쪽의 묶음 앞에 붙여 작은 Transformer에 넣습니다. 묶음마다 점수가 하나씩 나옵니다. 답할 때는 `select_top_t`가 점수 높은 순서로 자르고, 학습할 때는 `sample_top_t`가 무작위를 조금 섞어 여러 선택을 시험합니다.

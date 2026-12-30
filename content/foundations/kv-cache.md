@@ -2,6 +2,7 @@
 title: "KV cache, LLM이 읽은 글을 기억하는 메모리"
 linkTitle: "KV cache"
 description: "단어를 하나 쓸 때마다 처음부터 다시 읽지 않게 해 주는 메모리입니다. 얼마나 큰지 계산기로 재 보고, 여기서 생기는 정보 유출 문제도 봅니다."
+terms: [token, attention, qkv, layer, mha, causal-mask]
 weight: 41
 stage: 4
 icon: "🗃️"
@@ -20,18 +21,18 @@ refs:
 
 회의에서 한마디 할 때마다 녹음을 처음부터 다시 듣는 사람이 있다고 해 봅시다. 회의가 한 시간쯤 지나면 한마디 하려고 한 시간을 들어야 합니다. 보통은 발언이 나올 때마다 요점을 한 줄 적어 두고 회의록만 훑습니다.
 
-LLM도 단어를 하나 쓸 때마다 앞의 글을 모두 참고합니다. 지나간 단어의 Key와 Value를 적어 두는 회의록이 KV cache입니다. Query는 지금 궁금한 것이라 한 번 쓰고 버립니다. 그래서 저장하지 않습니다.
+LLM도 단어를 하나 쓸 때마다 앞의 글을 모두 참고합니다. 이때 단어마다 세 가지 숫자 묶음을 씁니다. 지금 무엇을 찾는지 적은 Query, 각 단어의 이름표인 Key, 실제 내용인 Value입니다. 지나간 단어의 Key와 Value를 적어 두는 회의록이 KV cache입니다. Query는 지금 궁금한 것이라 한 번 쓰고 버립니다. 그래서 저장하지 않습니다.
 
 prompt 1,000 token에 답변 1,000 token을 쓴다고 하고 차이를 세어 보겠습니다.
 
 - cache가 없으면 1000 + 1001 + … + 1999, 모두 1,499,500 token을 처리합니다.
 - cache가 있으면 1000 + 999, 1,999 token만 처리합니다.
 
-750배 차이가 납니다. 저장해도 괜찮은 이유는 [causal mask](/foundations/attention/) 덕분입니다. 각 단어는 자기 앞만 보기 때문에 뒤에 무엇이 와도 이미 계산한 K와 V가 바뀌지 않습니다.
+750배 차이가 납니다. 저장해도 괜찮은 이유는 [causal mask](/foundations/attention/) 덕분입니다. causal mask는 단어가 자기보다 뒤를 보지 못하게 가리는 장치입니다. 각 단어는 자기 앞만 보기 때문에 뒤에 무엇이 와도 이미 계산한 K와 V가 바뀌지 않습니다. 뒷사람이 무슨 말을 하든 회의록에 적힌 앞사람의 발언은 그대로 남습니다.
 
 ## 읽는 단계와 쓰는 단계
 
-LLM이 답하는 과정은 둘로 나뉩니다. prompt를 한꺼번에 읽는 단계가 prefill이고, 단어를 하나씩 쓰는 단계가 decode입니다.
+LLM이 답하는 과정은 둘로 나뉩니다. prompt를 한꺼번에 읽는 단계가 prefill이고, 단어를 하나씩 쓰는 단계가 decode입니다. 챗봇에 긴 글을 붙여 넣으면 첫 글자가 나올 때까지 잠시 멈추는데, 이 시간이 prefill입니다. 그 뒤로 글자가 주르륵 나오는 동안이 decode입니다.
 
 {{< diagram caption="같은 모델이라도 두 단계의 병목이 다르다." >}}<svg viewBox="0 0 720 200" role="img" aria-label="prefill과 decode 비교">
 <rect x="14" y="16" width="300" height="168" rx="12" style="fill:var(--c-attn);opacity:.1;stroke:var(--c-attn)"/><rect x="334" y="16" width="372" height="168" rx="12" style="fill:var(--c-model);opacity:.1;stroke:var(--c-model)"/>
@@ -51,6 +52,8 @@ n_{\text{kv}} | KV head 수 ([GQA](/foundations/multi-head-attention/)로 줄이
 \text{seq}\times\text{batch} | 길이와 동시 사용자 수에 정비례합니다.
 {{< /eq >}}
 
+Llama 3.1 8B의 숫자를 넣어 보겠습니다. layer 32개, KV head 8개, head 크기 128, 숫자 하나에 2 byte입니다. 2 × 32 × 8 × 128 × 2를 곱하면 단어 하나에 약 131 KB가 나옵니다. 글이 131,072 token이면 17.2 GB입니다. 모델 파일 자체가 16 GB쯤이니, 긴 글 하나의 기억이 모델보다 더 큽니다.
+
 <div id="kv-calc"></div>
 
 {{< widget name="kv-calculator" >}}
@@ -59,7 +62,7 @@ Llama 3.1 70B로 128K token짜리 대화 하나를 이어 가려면 KV cache만 
 
 ## 줄이는 방법
 
-위 공식에서 무엇을 줄였는지 보면 최근 모델의 구조가 한눈에 정리됩니다.
+KV cache의 크기는 위 공식의 항을 모두 곱한 값입니다. 그러니 항 하나만 반으로 줄여도 전체가 반이 됩니다. 무엇을 줄였는지 보면 최근 모델의 구조가 한눈에 정리됩니다.
 
 | 줄이는 항 | 방법 | 모델 |
 |---|---|---|
@@ -81,11 +84,11 @@ DeepSeek-V4는 이 가운데 여러 개를 한꺼번에 썼습니다. 보고서�
 
 앞에서부터 한 글자도 달라지면 안 된다는 조건이 붙습니다. 중간에 token 하나가 바뀌면 그 뒤의 K와 V가 모두 달라집니다. 그래서 prompt를 짤 때는 바뀌지 않는 지시를 앞에 두고 날짜나 사용자 이름은 뒤에 둡니다.
 
-Qwen4나 Mistral 5처럼 linear attention을 섞은 모델에서는 이 재사용이 까다롭습니다. KV cache는 단어마다 칸이 나뉘어 있어서 앞의 500칸만 잘라 쓰면 됩니다. [linear attention](/foundations/linear-attention/)의 state는 지금까지 읽은 내용이 행렬 하나에 섞여 있어서 되감지 못합니다. 다시 쓰고 싶은 지점의 state를 통째로 저장해 둬야 합니다.
+Qwen4나 Mistral 5처럼 linear attention을 섞은 모델에서는 이 재사용이 까다롭습니다. KV cache는 단어마다 칸이 나뉘어 있어서 앞의 500칸만 잘라 쓰면 됩니다. [linear attention](/foundations/linear-attention/)은 읽은 내용을 단어별로 두지 않고 state라는 요약 하나에 계속 섞습니다. 물감을 섞은 뒤에 처음 색만 꺼낼 수 없듯이, 중간 지점으로 되감지 못합니다. 다시 쓰고 싶은 지점의 state를 통째로 저장해 둬야 합니다.
 
 ## 빨라진 시간이 비밀을 알려 준다
 
-cache에 있는 prompt는 빨리 처리됩니다. 만약 다른 사람의 cache까지 같이 쓰는 서비스라면, 응답 시간만 재도 누군가 최근에 이 문장을 보냈다는 사실이 드러납니다. 실제 상용 API에서 이 문제를 찾아낸 연구가 [Auditing Prompt Caching](/papers/prompt-cache-audit/)입니다. 막으려면 cache를 사용자나 조직 단위로 나눠야 합니다.
+cache에 있는 prompt는 빨리 처리됩니다. 만약 다른 사람의 cache까지 같이 쓰는 서비스라면, 응답 시간만 재도 누군가 최근에 이 문장을 보냈다는 사실이 드러납니다. 시험 삼아 보낸 문장이 유난히 빨리 처리되면, 나보다 먼저 같은 문장을 보낸 사람이 있다는 뜻이기 때문입니다. 실제 상용 API에서 이 문제를 찾아낸 연구가 [Auditing Prompt Caching](/papers/prompt-cache-audit/)입니다. 막으려면 cache를 사용자나 조직 단위로 나눠야 합니다.
 
 ## 코드로 보기
 

@@ -18,6 +18,7 @@ models: [deepseek-v3, deepseek-v4-pro, qwen4-35b-a3b]
 foundations: [speculative-decoding, decoding-sampling, gpu-architecture, mtl-mtp]
 concepts: [speculative, logits, temperature, kv-cache]
 description: "작은 모델의 초안을 큰 모델이 한 번에 검토하는 방법을 제안한 논문입니다. 네 줄짜리 증명과 실험을 따라 읽고 실제 구현과 비교합니다."
+terms: [speculative, acceptance-rate, inference, temperature, distillation, mtp]
 tldr: "작은 모델이 쓴 초안 여러 단어를 큰 모델이 한 번에 검토합니다. 결과의 분포는 수학적으로 똑같고 T5-XXL에서 최대 3.4배 빨라졌습니다."
 links:
   - { name: "비슷한 시기의 DeepMind 논문", url: "https://arxiv.org/abs/2302.01318" }
@@ -45,7 +46,9 @@ tags: [inference, decoding, efficiency]
 
 ## 통과시키는 규칙
 
-작은 모델이 단어 x를 뽑았다고 합시다. 큰 모델이 x를 더 좋아하면(q(x) ≤ p(x)) 무조건 통과시킵니다. 작은 모델이 지나치게 좋아한 단어라면 1 − p(x)/q(x)의 확률로 떨어뜨리고 아래 분포에서 다시 뽑습니다.
+모델은 다음 단어를 고를 때 단어마다 확률을 매깁니다. 큰 모델의 확률을 p, 작은 모델의 확률을 q라고 하겠습니다. 작은 모델이 단어 x를 뽑았다고 합시다. 큰 모델이 x를 더 좋아하면(q(x) ≤ p(x)) 무조건 통과시킵니다. 작은 모델이 지나치게 좋아한 단어라면 1 − p(x)/q(x)의 확률로 떨어뜨리고 아래 분포에서 다시 뽑습니다.
+
+작은 모델이 0.5, 큰 모델이 0.4를 준 단어라면 1 − 0.4/0.5 = 0.2, 다섯 번에 한 번꼴로 떨어뜨립니다. 작은 모델이 0.5의 확률로 뽑고 그중 80%가 통과하니 최종 확률은 0.4입니다. 큰 모델이 바라던 값과 같습니다.
 
 {{< eq tex="p'(x) = \mathrm{norm}\big(\max(0,\; p(x) - q(x))\big)" >}}
 p(x) | 큰 모델(target)의 분포.
@@ -68,11 +71,11 @@ $$P(x) = \underbrace{\min(p(x), q(x))}_{\text{수락}} + \underbrace{(1-\beta)}_
 \gamma | 초안의 길이.
 {{< /eq >}}
 
-α는 두 모델의 분포가 겹치는 넓이와 같습니다. 두 모델이 비슷할수록 1에 가까워집니다.
+α는 두 모델의 분포가 겹치는 넓이와 같습니다. 두 모델이 비슷할수록 1에 가까워집니다. α가 0.75이고 초안이 7단어라면 큰 모델을 한 번 돌릴 때마다 평균 3.6단어가 나옵니다. 원래는 한 번에 한 단어였습니다.
 
 {{< widget name="spec-decode" >}}
 
-실제 실험에서는 뜻밖의 결과가 나왔습니다.
+실제 실험에서는 뜻밖의 결과가 나왔습니다. 큰 모델은 모두 T5-XXL이고, 표의 draft는 초안을 쓰는 작은 모델입니다. argmax는 언제나 확률이 가장 높은 단어를 고른다는 뜻입니다.
 
 | 작업 | draft 모델 | γ | α | 속도 |
 |---|---|---|---|---|

@@ -19,6 +19,7 @@ models: [qwen4-35b-a3b]
 foundations: [linear-attention, efficient-attention, moe, tokenizer-embedding, residual-norm, mtl-mtp]
 concepts: [attention, moe, embedding, mtp, kv-cache]
 description: "Qwen4-35B-A3B의 model card와 공개 코드를 읽으며 parameter 수와 KV cache를 직접 계산합니다. layer 배치, n-gram 사전, 네 갈래 residual을 하나씩 봅니다."
+terms: [gated-deltanet, sparse-attention, moe, kv-cache, embedding, residual]
 tldr: "40 layer가 기억하는 layer 셋과 골라 보는 layer 하나의 반복입니다. 이름의 35B 바깥에 20B짜리 n-gram 사전이 따로 있습니다. 숫자가 어디서 나왔는지 직접 계산해 봅니다."
 links:
   - { name: "Model card", url: "https://huggingface.co/Qwen/Qwen4-35B-A3B" }
@@ -50,11 +51,11 @@ tags: [architecture, qwen, linear-attention, sparse-attention, moe]
 <path d="M20 34H700" style="stroke:var(--border);stroke-width:2"/><text x="360" y="24" text-anchor="middle" style="fill:var(--secondary);font-size:13px">이 묶음을 10번 반복 = 40 layer</text>
 <g style="fill:var(--secondary);font-size:12.5px;text-anchor:middle"><text x="260" y="196">지금까지의 흐름을 고정된 크기로 기억</text><text x="260" y="215">길이가 늘어도 메모리가 그대로</text><text x="615" y="196">정확한 원문을 다시 확인</text><text x="615" y="215">최대 2,048 token만 골라 봄</text></g></svg>{{< /diagram >}}
 
-40 layer는 이 네 칸짜리 묶음을 열 번 되풀이합니다. 앞의 셋은 [Gated DeltaNet](/papers/gated-deltanet/)이고 마지막 하나는 sparse attention입니다. 싸지만 원문을 정확히 기억하지 못하는 layer를 여러 개 두고, 원문을 다시 찾아보는 layer를 가끔 끼웠습니다.
+40 layer는 이 네 칸짜리 묶음을 열 번 되풀이합니다. 앞의 셋은 [Gated DeltaNet](/papers/gated-deltanet/)이고 마지막 하나는 sparse attention입니다. 앞의 셋은 읽은 내용을 크기가 정해진 메모에 요약해 적고, 마지막 하나는 원문에서 필요한 곳만 다시 펴 봅니다. 싸지만 원문을 정확히 기억하지 못하는 layer를 여러 개 두고, 원문을 다시 찾아보는 layer를 가끔 끼웠습니다.
 
 ## 35B는 어디에 있나
 
-expert 하나는 3 × 2048 × 512 = 3,145,728개의 숫자로 이루어집니다.
+이름의 35B는 모델이 저장하고 있는 숫자가 350억 개라는 뜻입니다. 대부분은 expert라고 부르는 작은 신경망에 들어 있습니다. expert 하나는 3 × 2048 × 512 = 3,145,728개의 숫자로 이루어집니다. 가로 2,048칸, 세로 512칸짜리 표가 세 장 있다고 생각하면 됩니다.
 
 | 부품 | 계산 | 크기 |
 |---|---|---|
@@ -77,7 +78,7 @@ DeepSeek-V4의 CSA와 닮았지만 하나가 다릅니다. CSA는 압축한 요�
 
 ## 계산하지 않는 지식, n-gram embedding
 
-대한 다음에 민국이 오면 대한민국입니다. 보통은 앞쪽 layer들이 계산으로 이런 조합을 알아냅니다. Qwen4는 두세 단어 묶음마다 숫자 묶음을 미리 저장해 두고 찾아서 더합니다.
+대한 다음에 민국이 오면 대한민국입니다. 보통은 앞쪽 layer들이 계산으로 이런 조합을 알아냅니다. Qwen4는 두세 단어 묶음마다 숫자 묶음을 미리 저장해 두고 찾아서 더합니다. n-gram은 이웃한 단어 n개를 묶은 것을 부르는 말입니다. 구구단을 외워 둔 사람이 7을 여덟 번 더하지 않듯이, 외워 둔 조합은 계산을 건너뜁니다.
 
 세 단어 조합은 너무 많아서 [hash](/foundations/tokenizer-embedding/)로 약 1,000만 칸에 나눠 담습니다. 서로 다른 조합이 같은 칸에 들어가기도 하지만, 크기가 다른 표 16개를 함께 쓰기 때문에 모두 겹치는 일은 거의 없습니다. model card는 추가 계산이나 GPU 메모리 없이 품질을 높인다고 설명합니다. 표를 찾는 일은 느린 메모리에 두어도 되기 때문으로 보입니다(해석).
 
@@ -94,6 +95,8 @@ model card의 성능 점수는 그림으로만 나와 있어서 옮기지 않았
 | Sparse attention 10 layer | 1,048,576 × 10 × 2(K, V) × 2 head × 256 × 2 byte | 21.5 GB |
 | Gated DeltaNet 30 layer | 30 × 32 × 128 × 128 × 2 byte | 0.03 GB |
 | 만약 40 layer 모두 일반 GQA였다면 | 첫 줄 × 4 | 85.9 GB |
+
+첫 줄은 단어 수 × layer 수 × K와 V 두 벌 × head 수 × head의 크기 × 숫자 하나의 크기(2 byte)를 차례로 곱한 식입니다. 둘째 줄에는 단어 수가 없습니다. 글이 아무리 길어도 메모의 크기가 그대로이기 때문입니다.
 
 KV cache를 쌓는 layer가 4분의 1이라 cache도 4분의 1입니다. DeltaNet 30 layer의 기억은 모두 합쳐도 31 MB 정도입니다. indexer가 쓰는 작은 key와 convolution state는 뺀 값입니다.
 

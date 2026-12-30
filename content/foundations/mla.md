@@ -2,6 +2,7 @@
 title: "MLA, KV cache를 요약 카드 한 장으로 줄인 DeepSeek의 방법"
 linkTitle: "MLA"
 description: "Key와 Value를 따로 저장하지 않고 압축된 숫자 묶음 하나만 남기는 attention입니다. 왜 빨라지는지 식과 코드로 확인합니다."
+terms: [attention, qkv, kv-cache, mha, gqa, rope]
 weight: 33
 stage: 3
 icon: "🗜️"
@@ -20,7 +21,9 @@ refs:
 
 DeepSeek의 MLA(Multi-head Latent Attention)는 다른 길을 갔습니다. 발표마다 요약 카드 한 장만 남기고, 각자 자기 돋보기로 카드를 읽어 필요한 모습을 떠올리게 했습니다. 카드는 한 장이지만 돋보기가 128개라 관점은 그대로 살아 있습니다.
 
-앞의 두 방식이 MHA와 GQA입니다. DeepSeek-V3의 숫자로 비교하면 token 하나, layer 하나에 이만큼 저장합니다.
+이 글은 [Multi-head attention과 GQA](/foundations/multi-head-attention/)를 먼저 읽으면 훨씬 쉽습니다. 한 줄로 줄이면, 모델은 이미 읽은 단어마다 Key와 Value라는 숫자 묶음을 저장하는데 이 저장량이 너무 커서 줄이려고 나온 방법들입니다.
+
+앞의 두 방식이 MHA와 GQA입니다. MHA는 128명이 각자 사진을 찍는 방식이고, GQA는 몇 명씩 묶어 한 장을 같이 보는 방식입니다. DeepSeek-V3의 숫자로 비교하면 token 하나, layer 하나에 이만큼 저장합니다.
 
 | 방식 | 저장하는 값의 개수 | 비율 |
 |---|---|---|
@@ -39,30 +42,32 @@ W^{DKV} | Down-projection. 7168차원을 512차원으로 압축합니다.
 W^{UK}, W^{UV} | Up-projection. 카드를 head별 key와 value로 펼치는 "돋보기"입니다.
 {{< /eq >}}
 
+첫 번째 식이 카드를 만드는 일이고, 뒤의 두 식이 카드를 읽는 일입니다. 숫자 7,168개를 512개로 줄여 저장했다가, 필요할 때 행렬을 곱해 Key와 Value로 되살립니다. 사진도 작은 파일로 압축해 두었다가 볼 때 펼칩니다. 다만 MLA에서는 무엇을 남기고 무엇을 버릴지를 모델이 학습으로 정합니다. 이렇게 압축된 숫자 묶음을 latent라고 부릅니다.
+
 K와 V를 따로 압축하지 않고 하나로 합쳤기 때문에 논문은 joint compression이라고 부릅니다.
 
 ## 카드를 펼치지 않고 읽는 요령
 
-매번 카드를 K와 V로 펼치면 계산이 오히려 늘지 않을까요? 논문은 곱하는 순서를 바꿔서 해결했습니다.
+매번 카드를 K와 V로 펼치면 계산이 오히려 늘지 않을까요? 논문은 곱하는 순서를 바꿔서 해결했습니다. 2 × (3 × 4)와 (2 × 3) × 4가 같듯이, 행렬도 묶는 순서를 바꿔도 결과가 같습니다.
 
 {{< eq tex="\mathbf{q}^\top \mathbf{k} = \mathbf{q}^\top (W^{UK}\mathbf{c}) = \big(W^{UK\top}\mathbf{q}\big)^\top \mathbf{c}" >}}
 W^{UK}\mathbf{c} | 원래 순서. 과거의 모든 token을 펼쳐야 합니다.
 W^{UK\top}\mathbf{q} | 바꾼 순서. 지금의 query 하나만 변환하면 됩니다.
 {{< /eq >}}
 
-지나온 단어 10만 개의 카드를 모두 펼치는 대신, 지금 질문 하나를 카드에 적힌 말로 바꿔서 묻습니다. V도 카드 상태로 먼저 섞은 다음 마지막에 한 번만 펼칩니다.
+지나온 단어 10만 개의 카드를 모두 펼치는 대신, 지금 질문 하나를 카드에 적힌 말로 바꿔서 묻습니다. 외국어로 된 카드 10만 장을 전부 번역하느니 질문 하나를 그 외국어로 번역하는 편이 빠릅니다. V도 카드 상태로 먼저 섞은 다음 마지막에 한 번만 펼칩니다.
 
-공짜는 아닙니다. 이렇게 하면 질문과 카드가 head당 192차원이 아니라 576차원에서 만나서 곱셈이 3배로 늘어납니다. 그래도 메모리에서 읽는 양은 71분의 1입니다. 단어를 하나씩 쓸 때 GPU를 기다리게 하는 것은 계산이 아니라 메모리라서([GPU 구조](/foundations/gpu-architecture/)) 이득이 훨씬 큽니다.
+공짜는 아닙니다. 이렇게 하면 질문과 카드가 head당 192차원이 아니라 576차원에서 만나서 곱셈이 3배로 늘어납니다. 그래도 메모리에서 읽는 양은 71분의 1입니다. 단어를 하나씩 쓸 때 GPU는 계산할 힘이 남아도는데 메모리에서 숫자가 도착하기를 기다립니다([GPU 구조](/foundations/gpu-architecture/)). 요리사는 놀고 있고 재료 배달이 늦는 주방과 같아서, 계산이 조금 늘더라도 배달량을 줄이는 쪽이 이득입니다.
 
 ## RoPE와 부딪히는 문제
 
-이 요령에는 걸림돌이 있습니다. Key를 위치만큼 돌리는 RoPE입니다. 회전 $R$이 끼면 식이 이렇게 됩니다.
+이 요령에는 걸림돌이 있습니다. Key를 단어의 위치만큼 돌려 순서를 알려 주는 [RoPE](/foundations/positional-encoding/)입니다. 회전 $R$이 끼면 식이 이렇게 됩니다.
 
 $$\mathbf{q}^\top R_{j-t}\, W^{UK}\,\mathbf{c}_j$$
 
-회전이 질문과 $W^{UK}$ 사이에 끼어 있고 위치마다 다릅니다. 행렬 곱은 순서를 바꾸지 못하니, 질문을 한 번만 바꿔 두는 요령이 통하지 않습니다.
+회전이 질문과 $W^{UK}$ 사이에 끼어 있고 위치마다 다릅니다. 행렬 곱은 묶는 순서는 바꿔도 되지만 앞뒤 자리를 맞바꾸면 결과가 달라집니다. 단어 10만 개의 회전이 모두 다르니 질문도 10만 번 바꿔야 합니다. 질문을 한 번만 바꿔 두는 요령이 통하지 않습니다.
 
-그래서 위치를 맡는 작은 Key를 따로 떼어 냈습니다. 이름은 decoupled RoPE입니다.
+그래서 위치를 맡는 작은 Key를 따로 떼어 냈습니다. 내용을 찾는 Key에는 회전을 걸지 않아 요령을 그대로 쓰고, 순서는 작은 Key가 맡습니다. 이름은 decoupled RoPE입니다.
 
 {{< eq tex="\mathbf{q}_{t,i} = [\mathbf{q}_{t,i}^{C};\, \mathbf{q}_{t,i}^{R}],\quad \mathbf{k}_{t,i} = [\mathbf{k}_{t,i}^{C};\, \mathbf{k}_{t}^{R}],\quad \mathbf{k}_t^R = \mathrm{RoPE}(W^{KR}\mathbf{h}_t)" caption="DeepSeek-V2 식 (15)–(17)" >}}
 \mathbf{k}^C | content 부분. latent에서 복원하며 회전이 없습니다 → absorb 가능.
@@ -93,7 +98,7 @@ DeepSeek-V3는 token 하나에 576 × 61 layer × 2 byte, 약 70 KB를 씁니다
 
 ## 줄였는데 점수는 올랐다
 
-DeepSeek-V2 논문의 Table 9는 다른 조건을 그대로 두고 attention만 바꿔 비교했습니다.
+DeepSeek-V2 논문의 Table 9는 다른 조건을 그대로 두고 attention만 바꿔 비교했습니다. BBH는 추론 문제를, MMLU는 여러 과목의 지식을 묻는 시험이고 점수가 높을수록 좋습니다. 괄호 안의 3-shot은 문제를 내기 전에 풀이 예시를 세 개 보여 줬다는 뜻입니다.
 
 | Large MoE (약 250B) | MHA | MLA |
 |---|---|---|
@@ -138,6 +143,6 @@ print(np.allclose(naive, absorb), K.size + V.size, c.size)     # True 384 48
 
 ## 그다음에 나온 것
 
-MLA는 단어 하나의 기억을 줄였지만 단어의 수는 그대로입니다. 글이 1M token이면 카드 100만 장을 다 봐야 합니다. GLM-5.3과 Mistral Large 4는 여기에 중요한 2,048장만 고르는 sparse attention을 더했습니다. Kimi K3는 93 layer 가운데 24개에만 MLA를 쓰고 나머지는 linear attention으로 채웠습니다. DeepSeek-V4는 MLA를 떠나 여러 단어의 카드를 하나로 합치는 방식으로 옮겨 갔습니다.
+MLA는 단어 하나의 기억을 줄였지만 단어의 수는 그대로입니다. 글이 1M token이면 카드 100만 장을 다 봐야 합니다. GLM-5.3과 Mistral Large 4는 여기에 중요한 2,048장만 고르는 sparse attention을 더했습니다. Kimi K3는 93 layer 가운데 24개에만 MLA를 쓰고 나머지는 읽은 내용을 요약해 들고 가는 linear attention으로 채웠습니다. DeepSeek-V4는 MLA를 떠나 여러 단어의 카드를 하나로 합치는 방식으로 옮겨 갔습니다.
 
 단어의 수를 줄이는 방법은 [Efficient Attention](/foundations/efficient-attention/)에서, 논문 전체는 [DeepSeek-V2 노트](/papers/deepseek-v2-mla/)에서 이어집니다.

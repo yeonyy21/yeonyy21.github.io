@@ -99,6 +99,34 @@
 .paper-links a { color: var(--link); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, var(--link) 40%, transparent); }
 .found-where { margin: 0 0 20px; }
 .found-where figcaption { font-size: 14px; color: var(--secondary); margin-top: 8px; }
+
+/* 글 위쪽: 어느 부품 이야기인지, 어떤 말이 나오는지 */
+.before-read { margin: 28px 0 36px; }
+.where { --on: var(--c-attn); }
+.where-attack { --on: var(--c-attack); }
+.where p { font-size: 15.5px; line-height: 1.75; margin: 0 0 6px; color: var(--content); }
+.where p b { margin-inline-end: 6px; }
+.where .where-lead { font-size: 15px; font-weight: 600; color: var(--primary); margin-bottom: 8px; }
+.where-map { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 18px; margin: 0 0 14px; font-size: 14px; line-height: 1.9; }
+.where-map dt { color: var(--secondary); }
+.where-map dd { margin: 0; }
+.where-map a { color: var(--secondary); margin-inline-end: 12px; white-space: nowrap; }
+.where-map a:hover { color: var(--link); }
+.where-map a.on { color: var(--primary); font-weight: 700; padding-bottom: 2px; border-bottom: 3px solid var(--on); }
+.words { margin-top: 18px; border-block: 1px solid var(--border); }
+.words summary { cursor: pointer; padding: 12px 2px; font-size: 15px; line-height: 1.6; font-weight: 600; color: var(--primary); }
+.words summary span { font-weight: 400; color: var(--secondary); margin-inline-start: 8px; }
+.words[open] summary span { display: none; }
+.words dl { margin: 0; padding: 0 2px 14px; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 10px 20px; }
+.words dt { font-size: 15px; line-height: 1.75; font-weight: 600; max-width: 190px; }
+.words dt a { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--tertiary); }
+.words dd { margin: 0; font-size: 15.5px; line-height: 1.75; color: var(--content); }
+@media (max-width: 640px) {
+  .where-map, .words dl { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .where-map dd { margin-bottom: 6px; }
+  .words dd { margin-bottom: 12px; }
+}
+
 .surface-why { font-size: 16px; line-height: 1.8; margin: 0 0 14px; }
 .surface-why b { margin-inline-end: 6px; }
 .attack-list, .ref-list { list-style: none; margin: 0; padding: 0; }

@@ -18,6 +18,7 @@ models: []
 foundations: [meanflow, flow-matching, diffusion]
 concepts: []
 description: "모델을 한 번만 불러 이미지를 만드는 MeanFlow 논문을 식의 유도, 학습 목표, 실험 순서로 읽습니다. 공식 코드와 숫자 검증도 있습니다."
+terms: [meanflow, velocity-field, diffusion, jvp, distillation, cfg]
 tldr: "지금 방향이 아니라 도착할 때까지의 평균 속도를 배워 한 걸음에 그림을 만듭니다. ImageNet 256에서 모델을 한 번만 불러 FID 3.43을 얻었습니다."
 links:
   - { name: "공식 코드 (PyTorch)", url: "https://github.com/Gsunshine/py-meanflow" }
@@ -53,6 +54,8 @@ v(z_t, t) | flow matching의 순간 속도.
 \frac{d}{dt}u | 길을 따라 움직일 때 u의 변화. JVP로 계산합니다.
 {{< /eq >}}
 
+식을 말로 읽으면 "평균 속도는 지금의 순간 속도에서, 남은 시간 동안 길이 휜 만큼을 뺀 값"입니다. 길이 곧게 뻗어 있으면 오른쪽 끝의 항이 0이 되어 평균 속도와 순간 속도가 같아집니다.
+
 어림한 식이 아닙니다. 평균 속도의 정의를 미분했을 뿐입니다. 부록에서는 거꾸로 이 식을 만족하면 정의도 만족한다는 것까지 보였습니다.
 
 {{< eq tex="\mathcal{L}(\theta) = \mathbb{E}\,\big\|u_\theta(z_t, r, t) - \mathrm{sg}(u_{\mathrm{tgt}})\big\|_2^2, \qquad u_{\mathrm{tgt}} = v_t - (t-r)\big(v_t\,\partial_z u_\theta + \partial_t u_\theta\big)" >}}
@@ -61,7 +64,7 @@ v_t = \epsilon - x | 진짜 marginal velocity 대신 쓰는 conditional velocity
 \partial_z u_\theta,\ \partial_t u_\theta | 모델 자신의 미분. 정답 안에 모델이 들어 있습니다.
 {{< /eq >}}
 
-정답 안에 모델 자신이 들어 있으니 처음에는 정답이 부정확합니다. r과 t가 같은 데이터가 흔들리지 않는 기준점이 되고, 거기서부터 먼 구간으로 배운 내용이 퍼져 나갑니다.
+정답 안에 모델 자신이 들어 있으니 처음에는 정답이 부정확합니다. 아직 서툰 학생이 자기 답을 참고해 채점 기준을 만드는 모양입니다. r과 t가 같은 데이터에서는 뒤의 항이 사라져 순간 속도만 맞히면 됩니다. 이 데이터가 흔들리지 않는 기준점이 되고, 거기서부터 먼 구간으로 배운 내용이 퍼져 나갑니다.
 
 prompt를 더 잘 따르게 하는 [CFG](/foundations/diffusion/)를 쓰려면 보통 모델을 매번 두 번 불러야 합니다. 이 논문은 CFG가 적용된 물살 자체를 새 정답으로 정하고 그 평균을 배웁니다. 그래서 만들 때는 여전히 한 번이면 됩니다.
 
@@ -71,7 +74,7 @@ prompt를 더 잘 따르게 하는 [CFG](/foundations/diffusion/)를 쓰려면 �
 ImageNet 256×256에서 처음부터 학습한 one-step 방법들의 비교.
 {{< /fig >}}
 
-모델이 커질수록 꾸준히 좋아집니다. 모두 한 번만 부른 결과입니다.
+모델이 커질수록 꾸준히 좋아집니다. FID는 만든 이미지들이 진짜 사진들과 얼마나 다른지를 잰 점수이고 낮을수록 좋습니다. 모두 모델을 한 번만 부른 결과입니다.
 
 | 모델 | parameter | FID |
 |---|---|---|

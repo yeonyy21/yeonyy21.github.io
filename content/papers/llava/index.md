@@ -18,6 +18,7 @@ models: [qwen4-35b-a3b, gemma-4-31b, llama-4-scout]
 foundations: [vlm, vit, training-pipeline]
 concepts: [embedding, sft, context-window, token]
 description: "이미지를 못 보는 GPT-4로 이미지 대화를 만들고, 행렬 하나로 CLIP과 LLM을 이은 논문입니다. 데이터, 학습, 실험 순서로 읽습니다."
+terms: [vlm, clip, projector, vector, hallucination]
 tldr: "이미지를 볼 수 없는 GPT-4에게 설명과 좌표를 글로 주고 이미지 대화 15만 8천 개를 만들게 했습니다. CLIP과 LLM 사이는 행렬 하나로 이었고 그것으로 충분했습니다."
 links:
   - { name: "프로젝트 페이지", url: "https://llava-vl.github.io/" }
@@ -56,6 +57,8 @@ LLaVA 연구진은 글만 읽는 GPT-4를 이 작가로 썼습니다. 이렇게 
 \mathbf{H}_v | 단어 embedding과 같은 크기의 이미지 token들.
 {{< /eq >}}
 
+CLIP은 이미지를 숫자 묶음으로 바꿔 주는 모델입니다. 언어 모델은 CLIP이 쓰는 숫자를 바로 알아듣지 못하므로 W를 곱해 단어와 같은 모양으로 바꿉니다. 그다음부터 언어 모델은 이미지 조각을 단어처럼 읽습니다.
+
 CLIP의 마지막 layer가 아니라 그 앞 layer의 출력을 씁니다. 논문은 마지막 layer가 이미지 전체의 추상적인 뜻에 집중하고 바로 앞이 세부 모습을 더 많이 담기 때문이라고 짐작합니다. Science QA에서 0.96%p 차이가 났습니다.
 
 ## 두 번에 나눠 가르치기
@@ -67,11 +70,13 @@ CLIP의 마지막 layer가 아니라 그 앞 layer의 출력을 씁니다. 논�
 | 얼리는 것 | CLIP, LLM | CLIP |
 | 시간 (A100 8장) | 4시간 | 10시간 |
 
+얼린다는 말은 학습하는 동안 그 부분의 숫자를 고치지 않는다는 뜻입니다. 1단계에서는 W만 움직이고, 2단계에서는 언어 모델까지 함께 움직입니다.
+
 통역사 역할을 하는 W가 엉터리인 상태에서 LLM까지 같이 학습하면, LLM이 엉터리 신호에 맞춰 망가집니다. 그래서 W부터 가르칩니다. 전체 학습이 하루도 걸리지 않아서 많은 연구자가 따라 해 볼 수 있었습니다.
 
 ## 결과
 
-같은 질문에 대한 LLaVA의 답과, 정답 설명을 글로 읽은 GPT-4의 답을 다시 GPT-4가 채점했습니다.
+같은 질문에 대한 LLaVA의 답과, 정답 설명을 글로 읽은 GPT-4의 답을 다시 GPT-4가 채점했습니다. 표의 85.1은 GPT-4가 받은 점수를 100으로 놓았을 때 LLaVA가 받은 점수입니다.
 
 | 학습 데이터 | 전체 점수 (GPT-4 대비 %) |
 |---|---|

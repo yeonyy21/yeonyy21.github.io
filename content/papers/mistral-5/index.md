@@ -19,6 +19,7 @@ models: [mistral-5-nano, mistral-5-flash]
 foundations: [linear-attention, efficient-attention, moe, residual-norm, positional-encoding]
 concepts: [attention, moe, kv-cache]
 description: "Mistral 5 Nano의 설정 파일과 공식 vLLM 코드를 읽으며 Gated DeltaProduct, sparse attention, LatentMoE, wide residual을 하나씩 뜯어봅니다. parameter와 메모리도 직접 계산합니다."
+terms: [gated-deltaproduct, linear-attention, sparse-attention, latent-moe, kv-cache, residual]
 tldr: "95B 크기인데 단어 하나에 6.7B만 씁니다. 1M token을 읽어도 KV cache는 4.4 GB입니다. 설정 파일 속 문자 72개에서 출발해 그 이유를 따라갑니다."
 links:
   - { name: "발표 글", url: "https://mistral.ai/news/mistral-5/" }
@@ -46,7 +47,7 @@ M-M-M*EMEMEM*EMEMEMEM*EMEMEMEM*EMEMEMEM*EMEMEMEM*EMEMEMEM*EMEMEM*EMEM-M-
 
 오타처럼 생겼지만 모델 전체의 설계도입니다. 문자 하나가 부품 하나이고, 왼쪽부터 순서대로 쌓으면 Mistral 5 Nano가 됩니다. 이 글은 네 가지 문자의 뜻을 하나씩 풀면서 모델을 조립해 봅니다.
 
-Mistral 5는 2026년 12월 17일에 preview로 공개됐습니다. NemoChonk라는 코드명으로 NVIDIA와 함께 pretraining했고, Nano와 Flash 두 크기가 나왔습니다. 정식 기술 보고서가 아직 없어서 model card와 공식 서빙 코드를 읽고 썼습니다. 이유를 짐작한 부분은 해석이라고 적었습니다.
+Mistral 5는 2026년 12월 17일에 preview로 공개됐습니다. NemoChonk라는 코드명으로 NVIDIA와 함께 pretraining했고, Nano와 Flash 두 크기가 나왔습니다. 정식 기술 보고서가 아직 없어서 model card(모델의 크기와 쓰임을 적은 안내문)와 공식 서빙 코드를 읽고 썼습니다. 이유를 짐작한 부분은 해석이라고 적었습니다.
 
 ## 네 가지 문자
 
@@ -56,6 +57,8 @@ Mistral 5는 2026년 12월 17일에 preview로 공개됐습니다. NemoChonk라�
 | `*` | Sparse attention | 앞의 글에서 필요한 단어 2,048개를 골라 원문을 다시 봅니다 |
 | `E` | MoE | expert 512개 중 10개를 골라 단어를 처리합니다 |
 | `-` | Dense FFN | expert 없이 모든 단어를 같은 방식으로 처리합니다 |
+
+LLM은 비슷한 층을 여러 번 쌓아 만듭니다. 층마다 하는 일은 크게 둘입니다. 앞에 나온 단어에서 필요한 정보를 가져오고, 가져온 정보를 단어마다 따로 소화합니다. `M`과 `*`가 앞의 일을, `E`와 `-`가 뒤의 일을 맡습니다.
 
 `M`과 `*`는 단어끼리 정보를 주고받는 부품이라 mixer라고 부릅니다. `E`와 `-`는 바로 앞 mixer의 짝입니다. `ME`가 한 block, `M-`도 한 block입니다.
 
@@ -78,6 +81,8 @@ Mistral 5는 2026년 12월 17일에 preview로 공개됐습니다. NemoChonk라�
 \beta_{t,j} | 얼마나 세게 고칠지 정하는 0과 1 사이의 값. 고칠 때마다 따로 정합니다.
 \boldsymbol{q}_t | 세 번 다 고친 다음 메모를 읽을 때 쓰는 query.
 {{< /eq >}}
+
+첨자가 많지만 순서는 단순합니다. 먼저 메모 전체를 α만큼 흐리게 합니다. 그다음 key가 가리키는 칸에서 지금 적힌 값을 읽고, 새 값과의 차이를 β만큼 적습니다. 이 일을 key를 바꿔 세 번 되풀이합니다. 마지막으로 query로 메모를 읽습니다.
 
 숫자가 하나씩 든 작은 메모로 직접 돌려 보겠습니다. 지훈이의 칸과 민지의 칸이 있고 1은 열쇠가 있다는 뜻입니다.
 
@@ -113,7 +118,7 @@ KV cache도 많이 줄였습니다. query head는 16개인데 key와 value는 �
 
 ## E, 단어를 줄여서 보내기
 
-보통의 [MoE](/foundations/moe/)는 단어를 그대로 expert에게 보냅니다. Nano의 단어는 숫자 3,072개로 되어 있어서, expert를 512개나 두면 expert가 받는 입구만으로도 모델이 거대해집니다.
+보통의 [MoE](/foundations/moe/)는 작은 신경망(expert)을 여러 개 두고 단어마다 몇 개만 골라 계산합니다. 단어는 그대로 expert에게 보냅니다. Nano의 단어는 숫자 3,072개로 되어 있어서, expert를 512개나 두면 expert가 받는 입구만으로도 모델이 거대해집니다.
 
 LatentMoE는 단어를 먼저 768개로 줄여서 보내고, expert의 답을 합친 다음 3,072개로 되돌립니다. 부서마다 두꺼운 서류 대신 한 장짜리 요약을 돌리는 것과 비슷합니다.
 
@@ -136,6 +141,8 @@ expert 하나의 크기는 768 × 4,096 × 2 = 약 629만 개입니다. 단어�
 | 나머지 | 1.40B | 1.40B |
 | 합계 | 95.2B | 6.7B |
 
+가운데 칸은 저장해 두는 숫자의 개수이고, 오른쪽 칸은 단어 하나를 처리할 때 실제로 계산에 쓰는 개수입니다. B는 10억입니다. expert는 90.2B를 저장해 두고도 512개 중 10개만 움직여서 1.76B만 씁니다.
+
 [LatentMoE](https://arxiv.org/abs/2601.18089) 논문은 단어를 4분의 1까지 줄여도 품질이 유지된다고 보고했습니다. Nano의 비율이 딱 4배, Flash는 3.67배입니다.
 
 코드를 보면 작은 특징이 하나 더 있습니다. router와 expert는 mixer가 일하기 전의 단어를 읽고, 모든 단어가 거치는 shared expert는 mixer가 끝난 뒤의 단어를 읽습니다. 그래서 mixer와 expert를 동시에 돌릴 수 있습니다. 공식 서빙 코드도 실제로 둘을 겹쳐 실행합니다.
@@ -148,7 +155,7 @@ Mistral 5에는 [RoPE](/foundations/positional-encoding/)가 없습니다. 위�
 
 ### 세 갈래로 흐르는 residual
 
-layer 사이를 지나는 통로가 세 갈래입니다. 갈래마다 얼마나 읽을지, 얼마나 쓸지, 옛 내용을 얼마나 남길지 정하는 숫자가 따로 있습니다. 남기는 비율은 0.9 아래로 내려가지 않게 막아 두었습니다. 갈래끼리 섞는 행렬은 없습니다. 이 점은 [Qwen4](/papers/qwen4/)의 네 갈래 residual과 같습니다.
+layer가 계산한 결과는 원래 값에 더해져 다음 층으로 넘어갑니다. 이 통로를 residual이라고 하고, 보통은 한 갈래입니다. Mistral 5는 세 갈래입니다. 갈래마다 얼마나 읽을지, 얼마나 쓸지, 옛 내용을 얼마나 남길지 정하는 숫자가 따로 있습니다. 남기는 비율은 0.9 아래로 내려가지 않게 막아 두었습니다. 갈래끼리 섞는 행렬은 없습니다. 이 점은 [Qwen4](/papers/qwen4/)의 네 갈래 residual과 같습니다.
 
 ```python
 write = 2 * torch.sigmoid(self.write_logit.float())

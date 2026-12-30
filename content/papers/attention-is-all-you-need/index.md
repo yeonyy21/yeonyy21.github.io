@@ -18,6 +18,7 @@ models: [llama-3.1-8b, deepseek-v3, qwen4-35b-a3b, gemma-4-31b]
 foundations: [attention, multi-head-attention, positional-encoding, transformer-block]
 concepts: [attention, qkv, mha, causal-mask, ffn, layernorm, residual]
 description: "2017년 Transformer 논문을 식과 그림, 코드로 따라 읽고 2026년 모델에 무엇이 남았는지 비교합니다."
+terms: [attention, softmax, gradient, ffn, residual, token]
 tldr: "RNN을 걷어내고 attention만으로 번역 모델을 만든 논문입니다. 모든 단어가 서로를 한 번에 보게 되면서 병렬 학습이 가능해졌고, 지금의 LLM도 뼈대는 이 논문 그대로입니다."
 links:
   - { name: "The Annotated Transformer", url: "https://nlp.seas.harvard.edu/annotated-transformer/" }
@@ -46,7 +47,9 @@ tags: [transformer, attention, architecture, classic]
 왼쪽이 encoder, 오른쪽이 decoder입니다. 각각 같은 block을 N = 6번 쌓습니다. 지금의 LLM은 이 그림의 오른쪽 절반만 씁니다.
 {{< /fig >}}
 
-왼쪽(encoder)이 원문을 읽고 오른쪽(decoder)이 번역문을 씁니다. 요즘 LLM은 대부분 오른쪽만 씁니다.
+왼쪽(encoder)이 원문을 읽고 오른쪽(decoder)이 번역문을 씁니다. 영어를 독일어로 옮긴다면 왼쪽은 영어 문장을 끝까지 읽어 뜻을 정리하고, 오른쪽은 그 정리를 보면서 독일어를 한 단어씩 씁니다. 요즘 LLM은 읽기와 쓰기를 한 줄로 이어서 하기 때문에 대부분 오른쪽만 씁니다.
+
+그림이 복잡해 보여도 상자는 몇 가지뿐입니다. Multi-Head Attention은 단어끼리 서로 살펴보는 곳, Feed Forward는 단어마다 따로 생각을 정리하는 곳, Add & Norm은 결과를 더하고 숫자의 크기를 맞추는 곳입니다.
 
 ## Attention 식 읽기
 
@@ -56,7 +59,11 @@ QK^\top | 모든 query와 모든 key의 내적. "누가 누구와 관련 있나"
 V | 실제로 가져올 내용. 점수를 비율로 삼아 섞습니다.
 {{< /eq >}}
 
-√d_k로 나누는 이유는 논문의 각주에 있습니다. q와 k의 숫자가 평균 0, 분산 1이라면 내적은 그런 값 d_k개를 더한 것이라 분산이 d_k가 됩니다. 표준편차 √d_k로 나누면 다시 1로 돌아옵니다. 나누지 않으면 softmax가 한 단어에 쏠려 gradient가 거의 사라집니다. 코드로 확인해 보겠습니다.
+식이 낯설다면 [Attention 기초](/foundations/attention/)에서 숫자 세 줄짜리 예를 먼저 풀어 보는 편이 빠릅니다. 말로 줄이면 "질문과 이름표를 맞춰 점수를 매기고, 점수를 비율로 바꿔, 그 비율대로 내용을 섞는다"입니다.
+
+√d_k로 나누는 이유는 논문의 각주에 있습니다. 분산은 값이 얼마나 넓게 흩어지는지를 나타냅니다. q와 k의 숫자가 평균 0, 분산 1이라면 내적은 그런 값 d_k개를 더한 것이라 분산이 d_k가 됩니다. 주사위도 많이 던질수록 합이 크게 흔들립니다. 표준편차 √d_k로 나누면 다시 1로 돌아옵니다.
+
+나누지 않으면 점수가 너무 커져 softmax가 한 단어에 100% 가까이 몰아줍니다. 그러면 점수를 조금 고쳐도 결과가 바뀌지 않아 배우지 못합니다. 코드로 확인해 보겠습니다.
 
 ```python
 import numpy as np
@@ -76,7 +83,7 @@ attention을 h = 8개로 나눠 따로 하고 이어 붙입니다.
 
 ## 모으고, 소화하고, 순서를 알려 주기
 
-attention이 정보를 모으면 FFN이 단어마다 따로 소화합니다. 512차원을 2048차원으로 넓혔다가 다시 줄이는 작은 네트워크입니다.
+attention이 다른 단어의 정보를 모으면 FFN(feed-forward network)이 단어마다 따로 소화합니다. 숫자 512개를 2,048개로 넓혔다가 다시 줄이는 작은 네트워크입니다. 넓은 책상에 자료를 펼쳐 놓고 정리한 다음 다시 접어 넣는다고 생각하면 됩니다.
 
 attention은 순서를 모릅니다. 개가 사람을 물었다와 사람이 개를 물었다를 구별하지 못합니다. 그래서 위치마다 다른 무늬를 더합니다. 속도가 다른 sin과 cos를 여러 개 쓰는데, 초침과 분침과 시침을 함께 보면 시각을 아는 것과 같은 원리입니다. 지금은 거의 모두 [RoPE](/foundations/positional-encoding/)로 바뀌었습니다.
 
@@ -117,6 +124,8 @@ def attention(query, key, value, mask=None, dropout=None):
 | FFN | ReLU | SwiGLU, 대부분 MoE |
 | Norm | LayerNorm, 뒤에 | RMSNorm, 앞에 |
 | Residual | 단순한 더하기 | 일부는 hyper-connection, attention residual |
+
+오른쪽 칸의 이름을 다 외울 필요는 없습니다. GQA와 MLA는 메모리를 아끼려는 방법, sparse와 linear는 긴 글을 싸게 읽으려는 방법, MoE는 큰 모델의 일부만 계산하는 방법입니다. 이름마다 [기초 글](/foundations/)이 하나씩 있으니 궁금한 것부터 열어 보세요.
 
 부품은 거의 다 바뀌었는데 attention으로 모으고, FFN으로 소화하고, residual로 더하는 뼈대는 9년째 그대로입니다. 문장이 두 배 길어지면 계산이 네 배가 되는 문제는 [sparse attention](/foundations/efficient-attention/)과 [linear attention](/foundations/linear-attention/)이 이어받았습니다. 모델마다 어떤 부품을 골랐는지는 [모델 비교](/models/)에서 볼 수 있습니다.
 

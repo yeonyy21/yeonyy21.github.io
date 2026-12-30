@@ -19,6 +19,7 @@ models: [qwen4-35b-a3b]
 foundations: [multi-head-attention, moe, linear-attention, residual-norm, kv-cache]
 concepts: [attention, moe, kv-cache]
 description: "Qwen2.5-7B부터 Qwen4-35B-A3B까지 공개된 config.json 일곱 장을 비교합니다. attention, MoE, hybrid 구조가 언제 왜 들어왔는지 숫자로 확인합니다."
+terms: [layer, gqa, moe, linear-attention, qk-norm, distillation]
 tldr: "Qwen은 2년 사이에 세 번 크게 바뀌었습니다. expert를 나누고, 넷 중 세 layer에서 원문 보기를 그만두고, 계산하지 않는 사전을 붙였습니다. 설정 파일만 읽어도 이 흐름이 보입니다."
 links:
   - { name: "Qwen3 기술 보고서", url: "https://arxiv.org/abs/2505.09388" }
@@ -49,11 +50,13 @@ Qwen2.5부터 Qwen4까지 일곱 장을 나란히 놓았습니다. 숫자가 바
 | Qwen3.8-Flash-Next | 48 | 12 | 2 × 256 | 512개 중 10개 |
 | Qwen4-35B-A3B | 40 | 10 | 2 × 256 | 256개 중 8개 |
 
+표를 읽는 법은 이렇습니다. Layer는 층의 수이고, 그중 앞의 글을 원문 그대로 다시 보는 층이 셋째 칸입니다. 이 숫자가 작을수록 긴 글을 읽을 때 메모리를 덜 씁니다. KV head는 그 층이 단어마다 저장하는 숫자 묶음의 수입니다. Expert는 단어마다 일부만 골라 쓰는 작은 신경망입니다.
+
 이름 끝의 A3B는 단어 하나를 처리할 때 parameter 30억 개만 쓴다는 표시입니다. 80B 모델도 A3B라면 한 번에 움직이는 양은 30B-A3B와 비슷합니다.
 
 ## Qwen3, 학습이 흔들리지 않게
 
-Qwen2.5와 Qwen3-8B는 언뜻 비슷합니다. 둘 다 [GQA](/foundations/multi-head-attention/)를 쓰고 모든 layer가 앞의 글을 전부 봅니다. 차이는 attention 안쪽에 있습니다. Qwen3 기술 보고서는 query와 key를 만들 때 더하던 bias를 없애고 QK-Norm을 넣었다고 적었습니다.
+Qwen2.5와 Qwen3-8B는 언뜻 비슷합니다. 둘 다 [GQA](/foundations/multi-head-attention/)를 쓰고 모든 layer가 앞의 글을 전부 봅니다. 차이는 attention 안쪽에 있습니다. Qwen3 기술 보고서는 query와 key를 만들 때 더하던 bias(곱셈 뒤에 더해 주는 숫자)를 없애고 QK-Norm을 넣었다고 적었습니다.
 
 QK-Norm은 query와 key를 곱하기 전에 크기를 일정하게 맞춥니다. 두 숫자 묶음이 너무 커지면 점수 하나가 튀어 올라 모델이 한 단어만 보게 됩니다. 미리 크기를 맞춰 두면 큰 모델도 안정적으로 학습됩니다.
 
@@ -89,9 +92,9 @@ Qwen4-35B-A3B는 원문을 보는 layer마저 전부 보지 않습니다. 필요
 
 ## 작은 모델은 큰 모델에게 배운다
 
-구조 말고 학습 방법에서도 배울 점이 있습니다. Qwen3의 작은 모델들은 혼자 문제를 풀며 크지 않았습니다. 큰 모델의 답을 보고 배우는 distillation을 썼습니다. 먼저 큰 모델이 쓴 답을 따라 쓰고, 그다음 작은 모델이 직접 쓴 답을 큰 모델이 단어마다 고쳐 줍니다. 두 번째 단계를 on-policy distillation이라고 부릅니다.
+구조 말고 학습 방법에서도 배울 점이 있습니다. Qwen3의 작은 모델들은 혼자 문제를 풀며 크지 않았습니다. 큰 모델의 답을 보고 배우는 distillation을 썼습니다. 먼저 큰 모델이 쓴 답을 따라 쓰고, 그다음 작은 모델이 직접 쓴 답을 큰 모델이 단어마다 고쳐 줍니다. 모범 답안을 베껴 쓰는 단계와 내가 쓴 글에 첨삭을 받는 단계입니다. 두 번째 단계를 on-policy distillation이라고 부릅니다.
 
-보고서의 표 21이 효과를 보여 줍니다. 같은 지점까지 배운 8B 모델을 두 가지 방법으로 더 가르쳤습니다.
+보고서의 표 21이 효과를 보여 줍니다. 같은 지점까지 배운 8B 모델을 두 가지 방법으로 더 가르쳤습니다. AIME'24와 MATH500은 수학 문제의 정답률입니다.
 
 | 방법 | AIME'24 | MATH500 | GPU 시간 |
 |---|---|---|---|

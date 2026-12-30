@@ -18,6 +18,7 @@ models: [qwen4-35b-a3b, kimi-k3]
 foundations: [linear-attention, efficient-attention, kv-cache]
 concepts: [attention, kv-cache, qkv]
 description: "전체를 흐리는 gate와 한 줄만 고치는 delta rule을 합친 논문입니다. 칠판에 빗대어 식을 읽고, 표 하나로 효과를 확인합니다. Qwen4와 Kimi K3의 뿌리입니다."
+terms: [linear-attention, delta-rule, qkv, attention, kv-cache]
 tldr: "크기가 정해진 기억에 글을 고쳐 적을 때 전체를 닦는 방법과 한 곳만 고치는 방법을 합쳤습니다. 2026년의 Qwen4와 Kimi K3로 이어진 아이디어입니다."
 links:
   - { name: "공식 코드", url: "https://github.com/NVlabs/GatedDeltaNet" }
@@ -35,9 +36,11 @@ tags: [linear-attention, architecture, long-context]
 
 회의실 칠판을 떠올려 보세요. 다음 회의가 시작되면 물걸레로 전체를 닦습니다. 숫자 하나가 바뀌면 지우개로 그 부분만 고칩니다. 둘 중 하나만 있으면 불편합니다.
 
-[Linear attention](/foundations/linear-attention/)은 읽은 내용을 크기가 정해진 행렬 하나에 계속 더합니다. 글이 길어져도 메모리가 늘지 않지만, 지우개 없이 덧쓰기만 하면 결국 아무것도 읽지 못하게 됩니다.
+일반 attention은 읽은 단어를 모두 따로 적어 두고 필요할 때 다시 봅니다. 정확하지만 글이 길수록 적어 둘 자리가 늘어납니다. [Linear attention](/foundations/linear-attention/)은 읽은 내용을 크기가 정해진 행렬 하나에 계속 더합니다. 글이 길어져도 메모리가 늘지 않지만, 지우개 없이 덧쓰기만 하면 결국 아무것도 읽지 못하게 됩니다.
 
 $$\mathbf{S}_t = \mathbf{S}_{t-1} + \mathbf{v}_t\mathbf{k}_t^\top$$
+
+S가 칠판이고 t는 몇 번째 단어인지를 나타냅니다. k는 적을 자리를, v는 적을 내용을 뜻합니다. 앞 단어까지 적힌 칠판에 새 내용을 더한다는 식입니다.
 
 이 문제를 푸는 방법이 이미 두 가지 나와 있었습니다.
 
@@ -54,13 +57,15 @@ $$\mathbf{S}_t = \mathbf{S}_{t-1} + \mathbf{v}_t\mathbf{k}_t^\top$$
 \mathbf{I} - \beta_t\mathbf{k}_t\mathbf{k}_t^\top | k_t 방향의 내용만 덜어 냅니다.
 {{< /eq >}}
 
+길어 보여도 할 일은 셋입니다. 칠판에서 k 자리의 옛 내용을 덜어 내고, 전체를 α만큼 흐리게 하고, 새 내용을 적습니다.
+
 α를 1로 두면 DeltaNet이 되고, (I − βkkᵀ)를 빼면 Mamba2가 되고, 둘 다 없애면 처음의 linear attention이 됩니다. 세 방법을 직접 비교해 보세요.
 
 {{< widget name="linear-attention" >}}
 
 ## 읽으면서 하는 학습
 
-논문은 이 식을 학습으로도 풀이합니다. β를 learning rate로 보면, k를 넣었을 때 v가 나오도록 행렬을 한 걸음 학습시키는 식이 됩니다. α는 weight decay에 해당합니다. 모델은 글을 읽는 동안 작은 모델 하나를 실시간으로 가르치고 있습니다.
+논문은 이 식을 학습으로도 풀이합니다. β를 learning rate(한 번에 얼마나 고칠지)로 보면, k를 넣었을 때 v가 나오도록 행렬을 한 걸음 학습시키는 식이 됩니다. α는 weight decay(숫자를 조금씩 0 쪽으로 줄이는 장치)에 해당합니다. 모델은 글을 읽는 동안 작은 모델 하나를 실시간으로 가르치고 있습니다.
 
 식대로 계산하면 앞 단어가 끝나야 다음 단어로 넘어가서 RNN처럼 느립니다. 논문은 여러 단어의 고쳐 쓰기를 한꺼번에 묶는 수학을 넓혀서, 글을 조각으로 자르고 조각 안에서는 동시에 계산하게 만들었습니다.
 
@@ -74,6 +79,8 @@ $$\mathbf{S}_t = \mathbf{S}_{t-1} + \mathbf{v}_t\mathbf{k}_t^\top$$
 | Mamba2 | 99.2 | 30.4 | 99.4 | 56.2 |
 | DeltaNet | 97.4 | 98.8 | 98.4 | 18.6 |
 | Gated DeltaNet | 98.4 | 91.8 | 100.0 | 92.2 |
+
+1K와 8K는 글의 길이입니다. 글이 길어질 때 점수가 얼마나 버티는지를 가로로 비교하면 됩니다. Mamba2는 비밀번호 찾기에서 99.2점이 30.4점으로, DeltaNet은 숫자 찾기에서 98.4점이 18.6점으로 떨어집니다.
 
 왼쪽은 배경이 되풀이되는 글이라 지울 것이 별로 없습니다. DeltaNet은 끝까지 기억하고, Mamba2는 전체를 흐리는 버릇 때문에 비밀번호까지 잊습니다. 오른쪽은 배경이 진짜 글이라 버릴 정보가 많습니다. 이번에는 지우지 못하는 DeltaNet이 무너집니다. 둘을 합친 모델만 양쪽에서 버팁니다.
 

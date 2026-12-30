@@ -1,0 +1,40 @@
+{{- /*
+  글을 읽기 전에 보는 칸. 모델의 어느 부품 이야기인지, 어떤 말이 나오는지 먼저 알려 준다.
+  params (dict): page, comps(부품 id), tone("here" | "attack")
+  부품은 data/components.yaml, 용어는 front matter의 terms(data/glossary.yaml의 id)에서 읽는다.
+*/ -}}
+{{- $comps := .comps | default slice -}}
+{{- $terms := .page.Params.terms | default slice -}}
+{{- $rows := slice
+  (dict "t" "배우는 단계" "ids" (slice "training-data" "pretraining" "alignment" "weights"))
+  (dict "t" "답하는 단계" "ids" (slice "context" "tokenizer" "embedding" "attention" "kv-cache" "ffn" "moe-router" "residual" "logits" "decoding"))
+  (dict "t" "모델 바깥" "ids" (slice "rag" "agent" "gpu")) -}}
+{{- if or $comps $terms }}
+<div class="before-read">
+  {{- if $comps }}
+  <div class="where{{ if eq .tone "attack" }} where-attack{{ end }}">
+    <p class="where-lead">{{ if eq .tone "attack" }}이 공격이 노리는 부품{{ else }}이 글에서 볼 부품{{ end }}</p>
+    <dl class="where-map">
+      {{- range $rows }}
+      <dt>{{ .t }}</dt>
+      <dd>{{ range .ids }}{{ $on := in $comps . }}{{ range first 1 (where hugo.Data.components "id" .) }}<a href="{{ .page | relURL }}"{{ if $on }} class="on"{{ end }}>{{ .ko }}</a> {{ end }}{{ end }}</dd>
+      {{- end }}
+    </dl>
+    {{- range $comps }}{{ range first 1 (where hugo.Data.components "id" .) }}
+    <p><b>{{ .ko }}</b> {{ .desc }}</p>
+    {{- end }}{{ end }}
+  </div>
+  {{- end }}
+  {{- if $terms }}
+  <details class="words">
+    <summary>먼저 알아 둘 말 <span>{{ range $i, $id := $terms }}{{ with index hugo.Data.glossary $id }}{{ if $i }}, {{ end }}{{ .ko }}{{ else }}{{ errorf "%s: 용어집에 없는 말 %q" $.page.File.Path $id }}{{ end }}{{ end }}</span></summary>
+    <dl>
+      {{- range $terms }}{{ with index hugo.Data.glossary . }}
+      <dt>{{ if and .page (ne (.page | relURL) $.page.RelPermalink) }}<a href="{{ .page | relURL }}">{{ .ko }}</a>{{ else }}{{ .ko }}{{ end }}</dt>
+      <dd>{{ .easy }}</dd>
+      {{- end }}{{ end }}
+    </dl>
+  </details>
+  {{- end }}
+</div>
+{{- end }}

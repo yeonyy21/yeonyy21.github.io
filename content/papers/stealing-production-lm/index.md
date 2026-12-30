@@ -16,6 +16,7 @@ cia: [C]
 owasp: LLM02
 concepts: [logits, d-model, svd, temperature, black-box]
 description: "API가 돌려주는 점수만 모아 비공개 모델의 크기와 마지막 weight를 알아낸 논문입니다. 필요한 것은 선형대수뿐입니다."
+terms: [logits, d-model, softmax, svd, black-box, model-extraction]
 tldr: "모델의 점수표는 보기보다 훨씬 좁은 공간에 놓여 있습니다. 점수를 많이 모아 그 공간의 크기를 재면 숨겨 둔 hidden dimension과 마지막 weight가 드러납니다."
 code:
   reimpl: true
@@ -35,7 +36,7 @@ tags: [model-extraction, linear-algebra, api-security]
 
 ## 넓은 척하는 좁은 공간
 
-LLM의 마지막 계산은 모델 안의 숫자 묶음에 행렬 하나를 곱하는 일입니다.
+LLM의 마지막 계산은 모델 안의 숫자 묶음에 행렬 하나를 곱하는 일입니다. 그러면 단어장에 있는 모든 단어의 점수(logit)가 나옵니다. 이 점수를 확률로 바꿔 다음 단어를 고릅니다.
 
 {{< eq tex="\mathbf{z} = W \cdot g_\theta(x), \qquad W \in \mathbb{R}^{v \times h},\; g_\theta(x) \in \mathbb{R}^{h},\; h \ll v" caption="LM head가 hidden state를 단어 점수로 바꾸는 식" >}}
 g_\theta(x) | 마지막 layer를 지난 hidden state. 모델의 나머지 전부입니다.
@@ -43,14 +44,18 @@ W | LM head 행렬. v는 10만쯤, h는 수천입니다.
 \mathbf{z} \in \mathbb{R}^v | 단어장 전체의 점수. API가 일부를 보여 줍니다.
 {{< /eq >}}
 
-단어장이 10만 개라 점수표도 숫자 10만 개짜리지만, 그 숫자들은 모두 수천 개짜리 묶음에서 나왔습니다. 아무리 많은 점수표를 모아도 그 좁은 공간을 벗어나지 못합니다.
+단어장이 10만 개라 점수표도 숫자 10만 개짜리지만, 그 숫자들은 모두 수천 개짜리 묶음에서 나왔습니다. 음료 자판기에 단추가 100개 있어도 안에 든 원액이 세 가지뿐이라면 어떤 단추를 눌러도 그 셋을 섞은 맛이 나옵니다. 아무리 많은 점수표를 모아도 그 좁은 공간을 벗어나지 못합니다.
 
 {{< eq tex="Q = \begin{bmatrix} \mathbf{z}_1^\top \\ \vdots \\ \mathbf{z}_n^\top \end{bmatrix} = \underbrace{\begin{bmatrix} g(x_1)^\top \\ \vdots \\ g(x_n)^\top \end{bmatrix}}_{n \times h} W^\top \quad\Rightarrow\quad \operatorname{rank}(Q) \le h" >}}
 Q \in \mathbb{R}^{n\times v} | 공격자가 점수를 모아 쌓은 행렬.
 \operatorname{rank}(Q) \le h | 두 행렬을 곱한 결과의 rank는 가운데 크기 h를 넘지 못합니다. 공격이 여기서 나옵니다.
 {{< /eq >}}
 
-점수표를 쌓아 특이값(singular value)을 큰 순서로 그리면 h번째 다음에서 절벽처럼 떨어집니다. 절벽의 위치가 모델의 hidden dimension입니다. 그 공간의 방향까지 알면 마지막 행렬 W도 되살릴 수 있습니다. 어떤 회전만큼의 차이는 남지만, 모델 구조를 이용하면 그 차이도 크게 좁혀집니다.
+rank는 행렬에 진짜로 다른 방향이 몇 개 들어 있는지 센 값입니다. 점수표를 n장 쌓아 올려도 서로 다른 방향은 h개를 넘지 못합니다. 그래서 rank를 재면 숨겨 둔 h가 나옵니다.
+
+rank를 재는 도구가 특이값(singular value)입니다. 방향마다 데이터가 얼마나 퍼져 있는지를 큰 순서로 늘어놓은 숫자입니다. 자판기 예라면 네 번째 값부터 거의 0입니다. 점수표를 쌓아 특이값을 그리면 h번째 다음에서 절벽처럼 떨어집니다. 절벽의 위치가 모델의 hidden dimension입니다.
+
+그 공간의 방향까지 알면 마지막 행렬 W도 되살릴 수 있습니다. 어떤 회전만큼의 차이는 남지만, 모델 구조를 이용하면 그 차이도 크게 좁혀집니다.
 
 {{< widget name="logit-subspace" >}}
 

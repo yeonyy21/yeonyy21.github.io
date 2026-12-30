@@ -19,6 +19,7 @@ models: [mistral-large-4]
 foundations: [kv-cache, mla, efficient-attention, context-window, positional-encoding]
 concepts: [attention, kv-cache]
 description: "Mistral Large 4 기술 보고서 3장을 따라 읽습니다. pretraining 점수는 멀쩡했는데 agent 성능이 나빴던 이유와, 학습 도중에 attention을 바꾼 과정을 정리했습니다."
+terms: [kv-cache, attention, rope, sparse-attention, agent, pretraining]
 tldr: "메모리를 16배 아낀 구조가 학습 초반 점수에서는 멀쩡했습니다. 그런데 코딩 agent로 키워 보니 문제가 드러났습니다. 학습을 멈추지 않고 고친 기록입니다."
 links:
   - { name: "Model card", url: "https://huggingface.co/mistralai/Mistral-Large-4-1T-A52B" }
@@ -40,7 +41,7 @@ tags: [architecture, mistral, sparse-attention, kv-cache]
 
 ## 메모리를 16배 아낀 첫 설계
 
-긴 글을 읽는 모델은 [KV cache](/foundations/kv-cache/)가 가장 큰 짐입니다. 처음 설계에는 이 짐을 더는 장치가 세 개 들어 있었습니다.
+LLM은 이미 읽은 단어의 계산 결과를 메모리에 쌓아 두고 다시 씁니다. 이것이 [KV cache](/foundations/kv-cache/)이고, 긴 글을 읽는 모델에게 가장 큰 짐입니다. 처음 설계에는 이 짐을 더는 장치가 세 개 들어 있었습니다.
 
 | 장치 | 방법 |
 |---|---|
@@ -48,7 +49,7 @@ tags: [architecture, mistral, sparse-attention, kv-cache]
 | CLA | 전체를 보는 layer는 둘씩 짝지어 KV 하나를 나눠 씁니다 |
 | YOCO | 모델 뒤쪽 절반은 앞쪽 절반이 만든 KV를 빌려 씁니다 |
 
-셋을 합치면 KV cache가 16분의 1로 줄어듭니다. 초기 실험에서는 지식 문제 점수도, 다음 단어를 맞히는 실력도 거의 그대로였습니다. 그래서 큰 모델에 넣었습니다.
+셋을 합치면 KV cache가 16분의 1로 줄어듭니다. 160 GB가 들던 글이라면 10 GB로 읽습니다. 초기 실험에서는 지식 문제 점수도, 다음 단어를 맞히는 실력도 거의 그대로였습니다. 그래서 큰 모델에 넣었습니다.
 
 ## 점수는 멀쩡한데 일을 못한다
 
@@ -70,7 +71,9 @@ tags: [architecture, mistral, sparse-attention, kv-cache]
 
 옛날에 최근 512 token만 보던 layer에게 갑자기 긴 글을 주면 위치 감각이 맞지 않습니다. 여기에 두 가지를 더했습니다.
 
-LeRoPE는 [RoPE](/foundations/positional-encoding/)의 회전 속도를 고정하지 않고 학습하게 합니다. 실제로 학습이 끝난 값을 보니 전부 고르게 바뀌지 않고 특정 두 구간만 크게 움직였습니다. SSMax는 글이 길어질수록 query에 큰 수를 곱해, 후보가 많아도 볼 곳이 흐려지지 않게 합니다.
+LeRoPE는 [RoPE](/foundations/positional-encoding/)의 회전 속도를 고정하지 않고 학습하게 합니다. RoPE는 단어의 위치를 회전 각도로 알려 주는 방법입니다. 실제로 학습이 끝난 값을 보니 전부 고르게 바뀌지 않고 특정 두 구간만 크게 움직였습니다.
+
+SSMax는 글이 길어질수록 query에 큰 수를 곱합니다. 후보가 열 개일 때와 십만 개일 때를 비교하면, 후보가 많을수록 확률이 잘게 나뉘어 어디를 볼지 흐려집니다. 점수의 차이를 미리 벌려 두면 후보가 많아도 볼 곳이 또렷합니다.
 
 ```python
 log_pos = (position_ids + 1).float().log()
@@ -78,7 +81,9 @@ scale = scale * log_pos + bias          # head마다 따로 배우는 scale과 b
 return query_states * scale
 ```
 
-SWA와 CLA는 걷어 냈고 YOCO는 남겼습니다. 작은 실험에서는 YOCO를 빼도 됐지만, 남은 학습량이 짧은 큰 모델에서는 그대로 두는 편이 점수가 좋았습니다. 바뀐 layer는 attention의 약 55%를 512 token보다 먼 곳에 씁니다. 원래부터 전체를 보던 layer는 67%입니다. 어릴 때 습관이 조금 남았지만 멀리 보는 법을 배운 것으로 풀이합니다.
+SWA와 CLA는 걷어 냈고 YOCO는 남겼습니다. 작은 실험에서는 YOCO를 빼도 됐지만, 남은 학습량이 짧은 큰 모델에서는 그대로 두는 편이 점수가 좋았습니다.
+
+고친 layer가 정말 멀리 보는지도 쟀습니다. 바뀐 layer는 attention의 약 55%를 512 token보다 먼 곳에 씁니다. 원래부터 전체를 보던 layer는 67%입니다. 어릴 때 습관이 조금 남았지만 멀리 보는 법을 배운 것으로 풀이합니다.
 
 ## 늘어난 비용은 어떻게 했을까
 

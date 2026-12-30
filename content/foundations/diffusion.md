@@ -2,6 +2,7 @@
 title: "Diffusion, 노이즈를 지워 가며 그림 만들기"
 linkTitle: "Diffusion"
 description: "그림을 망가뜨리는 과정을 거꾸로 배우면 그림을 만드는 모델이 됩니다. DDPM의 식과 코드, Stable Diffusion을 만든 아이디어를 차례로 봅니다."
+terms: [loss, vector, vit, embedding, data-poisoning]
 weight: 90
 stage: 9
 icon: "🌫️"
@@ -26,13 +27,15 @@ diffusion 모델이 이 사람입니다. 그림에 섞인 noise를 맞히는 법
 
 ## 망가뜨리기
 
-noise를 섞는 일에는 학습이 필요 없습니다.
+noise는 아무 뜻 없는 무작위 숫자입니다. 신호가 끊긴 옛날 텔레비전의 지지직거리는 화면을 떠올리면 됩니다. pixel마다 무작위 숫자를 조금씩 더하면 그림이 망가집니다. 이 일에는 학습이 필요 없습니다.
 
 {{< eq tex="\mathbf{x}_t = \sqrt{\bar\alpha_t}\,\mathbf{x}_0 + \sqrt{1-\bar\alpha_t}\,\boldsymbol\epsilon, \qquad \boldsymbol\epsilon \sim \mathcal{N}(\mathbf{0}, \mathbf{I})" caption="DDPM 식 (4)의 다른 표현" >}}
 \mathbf{x}_0 | 원본 이미지.
 \boldsymbol\epsilon | 순수한 noise.
 \bar\alpha_t | 원본이 얼마나 남았는지. t가 커질수록 1에서 0으로 줄어듭니다.
 {{< /eq >}}
+
+원본에 0.8을 곱하고 noise에 0.6을 곱해 더하는 식입니다. 원본의 비중을 줄인 만큼 noise의 비중을 늘립니다. 두 비중을 제곱해서 더하면 언제나 1이라(0.64 + 0.36) 그림 전체의 밝기 폭이 일정하게 유지됩니다.
 
 DDPM의 설정(T = 1000)으로 계산하면 이렇습니다.
 
@@ -55,6 +58,8 @@ DDPM의 설정(T = 1000)으로 계산하면 이렇습니다.
 \boldsymbol\epsilon_\theta(\mathbf{x}_t, t) | 모델의 추측. 망가진 그림과 "얼마나 망가졌는지"를 보고 답합니다.
 {{< /eq >}}
 
+세로줄 두 개로 감싼 부분은 정답과 추측이 얼마나 떨어져 있는지를 뜻하고, 앞의 $\mathbb{E}$는 여러 그림과 여러 t에 대해 평균을 낸다는 뜻입니다. 줄이면 "섞은 noise와 맞힌 noise의 차이를 제곱해서 평균 낸다"입니다.
+
 그림을 하나 뽑고, t를 아무거나 고르고, noise를 섞고, 그 noise를 맞히게 합니다. 섞은 noise를 우리가 알고 있으니 정답지는 공짜로 생깁니다.
 
 {{< codenote repo="hojonathanho/diffusion" path="diffusion_tf/diffusion_utils_2.py" fn="q_sample" line="101" branch="1e0dceb3b3495bbe19116a5e1b3596cd0706c543" >}}
@@ -76,9 +81,9 @@ return (
 
 ## Stable Diffusion이 더한 것
 
-512 × 512 × 3짜리 이미지를 바로 다루지 않고 64 × 64 × 4로 줄인 공간에서 diffusion을 합니다. 다룰 숫자가 48분의 1로 줄어듭니다. 이것이 latent diffusion입니다.
+512 × 512 × 3짜리 이미지에는 숫자가 78만 개 들어 있습니다. Stable Diffusion은 이것을 바로 다루지 않고 64 × 64 × 4, 약 1만 6천 개로 줄인 공간에서 diffusion을 합니다. 다룰 숫자가 48분의 1로 줄어듭니다. 줄이고 되돌리는 일은 따로 학습한 압축 모델이 맡습니다. 줄인 공간을 latent라고 불러서 이 방법이 latent diffusion입니다.
 
-prompt를 더 잘 따르게 하는 요령도 있습니다. 같은 noise에 대해 prompt를 넣은 답과 뺀 답을 모두 구하고 둘의 차이를 키웁니다. classifier-free guidance(CFG)라고 부릅니다. 매번 모델을 두 번 돌려야 한다는 값을 치릅니다.
+prompt를 더 잘 따르게 하는 요령도 있습니다. 같은 noise에 대해 prompt를 넣은 답과 뺀 답을 모두 구하고 둘의 차이를 키웁니다. prompt를 넣은 답이 0.5이고 뺀 답이 0.3이라면 0.2가 prompt의 영향입니다. 이 차이를 두 배 더해 0.9로 만듭니다. classifier-free guidance(CFG)라고 부릅니다. 매번 모델을 두 번 돌려야 한다는 값을 치릅니다.
 
 {{< eq tex="\tilde{\boldsymbol\epsilon} = (1+w)\,\boldsymbol\epsilon_\theta(\mathbf{x}_t, \mathbf{c}) - w\,\boldsymbol\epsilon_\theta(\mathbf{x}_t, \varnothing)" >}}
 \mathbf{c} | prompt 같은 조건.
@@ -86,7 +91,7 @@ prompt를 더 잘 따르게 하는 요령도 있습니다. 같은 noise에 대�
 w | guidance의 세기. 키우면 prompt를 충실히 따르지만 다양성이 줄고 부자연스러워집니다.
 {{< /eq >}}
 
-원래는 U-Net이라는 CNN을 썼지만, DiT는 [ViT](/foundations/vit/)처럼 줄인 이미지를 조각내 Transformer에 넣습니다. 모델을 키울수록 좋아지는 성질이 이미지 생성에서도 나타났습니다.
+원래는 U-Net이라는 CNN을 썼습니다. 이미지를 점점 작게 줄이며 큰 모양을 보고, 다시 키우며 세부를 채우는 신경망입니다. DiT는 이것을 [ViT](/foundations/vit/)처럼 줄인 이미지를 조각내 Transformer에 넣는 방식으로 바꿨습니다. 모델을 키울수록 좋아지는 성질이 이미지 생성에서도 나타났습니다.
 
 글도 diffusion으로 씁니다. [LLaDA](https://arxiv.org/abs/2502.09992)는 문장 전체를 가린 상태에서 시작해 자신 있는 자리부터 채웁니다.
 

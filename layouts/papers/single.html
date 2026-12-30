@@ -39,6 +39,8 @@
     {{- if $isSec }}{{ with .Params.access }}<p class="post-facts">이 논문이 가정하는 공격자: {{ index $accessKo . }}</p>{{ end }}{{ end }}
   </header>
 
+  {{- partial "before-read.html" (dict "page" . "comps" $targets "tone" (cond $isSec "attack" "here")) }}
+
   {{- if (.Param "ShowToc") }}{{ partial "toc.html" . }}{{ end }}
 
   <div class="post-content md-content">

@@ -18,6 +18,7 @@ contribution: "모델이 아는 것을 먼저 꺼내게 하고, knowledge graph�
 foundations: [rag-agents, peft-lora, rag-2026]
 concepts: [rag, agent, lora]
 description: "문서를 찾아 넣는 대신 모델이 아는 사실을 짧은 조각으로 꺼내고, knowledge graph와 대조해 틀린 것을 고칩니다. 검색보다 검증에 힘을 준 의학 질문 agent입니다."
+terms: [knowledge-graph, agent, rag, hallucination, lora]
 tldr: "모델이 사실을 '대상, 관계, 대상' 조각으로 적으면 검사 모델이 맞는지 판정합니다. 틀리면 고쳐서 다시 검사하고, 통과한 조각만으로 답합니다."
 links:
   - { name: "논문 HTML", url: "https://arxiv.org/html/2410.04660" }
@@ -40,7 +41,7 @@ tags: [rag, knowledge-graph, agent, verification]
 
 긴 문장은 어디가 틀렸는지 짚기 어렵습니다. 그래서 사실을 (대상, 관계, 대상) 세 칸짜리 조각으로 적습니다. 논문은 이것을 triplet이라고 부릅니다. "HSPA8은 DHDDS와 상호작용한다"를 (HSPA8, 상호작용, DHDDS)로 쓰는 식입니다.
 
-이런 조각을 많이 모아 선으로 이은 것이 knowledge graph입니다. 의학에는 전문가가 정리한 graph가 있어서 대조할 기준이 됩니다.
+이런 조각을 많이 모아 선으로 이은 것이 knowledge graph입니다. 지하철 노선도를 떠올리면 됩니다. 역이 대상이고, 역과 역을 잇는 선이 관계입니다. 의학에는 전문가가 정리한 graph가 있어서 대조할 기준이 됩니다.
 
 ```mermaid
 flowchart LR
@@ -113,7 +114,9 @@ for row in answer_with(draft):
 
 실제 검사는 표를 찾아보는 것보다 복잡합니다. 연구진은 graph의 모양을 LLM에게 가르쳤습니다.
 
-먼저 TransE라는 방법으로 대상과 관계를 숫자 묶음으로 바꿉니다. 앞의 대상에 관계를 더하면 뒤의 대상 근처에 오도록 맞춥니다. 이 숫자를 LLM이 알아듣는 크기로 바꿔 문장 맨 앞에 끼워 넣고, 맞는지 틀린지 답하도록 [LoRA](/foundations/peft-lora/)로 가르칩니다. 글의 뜻과 graph에서의 위치를 함께 보고 판단합니다.
+먼저 TransE라는 방법으로 대상과 관계를 숫자 묶음으로 바꿉니다. 앞의 대상에 관계를 더하면 뒤의 대상 근처에 오도록 맞춥니다. "서울"에 "수도로 삼는 나라"를 더하면 "한국" 근처에 도착하는 식입니다.
+
+이 숫자를 LLM이 알아듣는 크기로 바꿔 문장 맨 앞에 끼워 넣고, 맞는지 틀린지 답하도록 [LoRA](/foundations/peft-lora/)로 가르칩니다. LoRA는 모델 전체를 고치지 않고 작은 부품만 덧붙여 가르치는 방법입니다. 글의 뜻과 graph에서의 위치를 함께 보고 판단합니다.
 
 ## 결과와 읽을 때 주의할 점
 

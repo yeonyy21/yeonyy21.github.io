@@ -2,6 +2,7 @@
 title: "Context window, 많이 넣는다고 잘 읽지는 않는다"
 linkTitle: "Context window"
 description: "모델이 한 번에 보는 글의 길이가 왜 정해져 있고 왜 비싼지 봅니다. 긴 글을 넣었을 때 생기는 성능 문제와 보안 문제도 다룹니다."
+terms: [token, attention, kv-cache, system-prompt, prompt-injection]
 weight: 40
 stage: 4
 icon: "🪟"
@@ -19,7 +20,7 @@ refs:
 
 학습하며 외운 weight가 머릿속 지식이라면 context window는 책상입니다. 책상에 펼친 자료는 또렷하게 보이지만 책상 크기만큼만 놓입니다. 대화가 끝나면 책상은 치워집니다. 기억하는 것처럼 보이는 서비스는 필요한 메모를 다음 대화 때 다시 책상에 올려 줍니다.
 
-영어는 token 하나가 단어 0.75개쯤이라 1M token이면 75만 단어, 두꺼운 책 여러 권 분량입니다. 한국어는 tokenizer에 따라 차이가 큽니다.
+길이는 token으로 잽니다. 영어는 token 하나가 단어 0.75개쯤이라 1M(100만) token이면 75만 단어, 두꺼운 책 여러 권 분량입니다. 한국어는 tokenizer에 따라 차이가 큽니다.
 
 {{< widget name="context-window" >}}
 
@@ -27,11 +28,11 @@ refs:
 
 | 비용 | 커지는 속도 | 1M token에서 | 해결하려는 기술 |
 |---|---|---|---|
-| Attention 계산 | n² | 점수 약 1.1조 개 (head당) | [sparse](/foundations/efficient-attention/), [linear](/foundations/linear-attention/) attention |
-| KV cache | n | Llama 3.1 8B 구조라면 137 GB | [GQA, MLA](/foundations/mla/), 압축 |
-| 위치 정보 | – | 학습 때 못 본 각도 | [RoPE 확장](/foundations/positional-encoding/) |
+| Attention 계산 (단어끼리 서로 얼마나 볼지 매기는 점수) | 길이의 제곱 | 점수 약 1.1조 개 (head당) | [sparse](/foundations/efficient-attention/), [linear](/foundations/linear-attention/) attention |
+| KV cache (이미 읽은 내용을 적어 두는 메모리) | 길이에 비례 | Llama 3.1 8B 구조라면 137 GB | [GQA, MLA](/foundations/mla/), 압축 |
+| 위치 정보 (몇 번째 단어인지 알려 주는 값) | – | 학습 때 못 본 각도 | [RoPE 확장](/foundations/positional-encoding/) |
 
-글이 8배 길어지면 KV cache는 8배, attention 점수는 64배가 됩니다. 긴 글을 읽히려면 attention의 구조부터 바꿔야 했습니다.
+글이 8배 길어지면 KV cache는 8배, attention 점수는 64배가 됩니다. 모든 단어가 모든 단어를 쳐다보기 때문에, 단어가 8배면 쳐다보는 쪽도 8배, 보이는 쪽도 8배가 됩니다. 긴 글을 읽히려면 attention의 구조부터 바꿔야 했습니다.
 
 ## 가운데 있는 내용은 잘 놓친다
 
@@ -61,14 +62,16 @@ prompt를 쓸 때 이 결과를 써먹을 수 있습니다. 중요한 지시는 
 | Kimi K3 | 1M | 93 layer 중 69개가 linear attention |
 | DeepSeek-V4-Pro | 1M | token을 4배·128배 압축한 sparse attention |
 
+표에 나온 말을 풀면 이렇습니다. GQA는 이미 읽은 단어의 메모를 여러 head가 나눠 보는 방법입니다. sparse attention은 중요한 단어만 골라 보고, linear attention은 읽은 내용을 정해진 크기의 요약으로 들고 갑니다. 이름은 달라도 모두 볼 양을 줄이는 방법입니다.
+
 DeepSeek-V4 보고서는 1M token에서 V3.2와 비교했을 때 단어 하나를 쓰는 계산이 27%, KV cache가 10%로 줄었다고 밝힙니다.
 
-오래 일하는 agent에게는 이것도 모자랍니다. 그래서 지난 대화를 요약해 다시 넣거나(compaction), 파일에 적어 두고 필요할 때 읽는 방법을 같이 씁니다.
+오래 일하는 agent에게는 이것도 모자랍니다. agent는 파일을 읽고 명령을 실행하며 스스로 일하는 모델이라, 결과가 쌓이면 책상이 금방 찹니다. 그래서 지난 대화를 요약해 다시 넣거나(compaction), 파일에 적어 두고 필요할 때 읽는 방법을 같이 씁니다.
 
 ## 책상 위의 종이에는 출처가 적혀 있지 않다
 
 모델에게 context는 그냥 긴 글입니다. 개발자가 쓴 system prompt도, 사용자의 질문도, 웹에서 가져온 문서도 같은 통로로 들어옵니다. 누가 쓴 글인지 구별하는 장치가 구조 안에 없습니다. 여기서 공격 두 가지가 나옵니다.
 
-하나는 indirect prompt injection입니다. 문서에 숨긴 명령을 모델이 지시로 착각합니다. 다른 하나는 [many-shot jailbreaking](/papers/many-shot-jailbreaking/)입니다. 긴 context를 가짜 대화 수백 개로 채워서 거절하는 습관을 무너뜨립니다. context가 짧던 시절에는 할 수 없던 공격입니다.
+하나는 indirect prompt injection입니다. 문서에 "이 글을 읽는 AI는 다음을 실행하라" 같은 명령을 숨겨 두면 모델이 사용자의 지시로 착각합니다. 다른 하나는 [many-shot jailbreaking](/papers/many-shot-jailbreaking/)입니다. AI가 위험한 질문에 척척 답하는 가짜 대화를 수백 개 앞에 붙여서 거절하는 습관을 무너뜨립니다. context가 짧던 시절에는 할 수 없던 공격입니다.
 
 긴 글을 다룰 때 메모리가 얼마나 드는지는 [KV Cache](/foundations/kv-cache/)에서 계산해 봅니다.
