@@ -66,7 +66,7 @@
     cards.forEach((c) => {
       const tg = c.dataset.targets.split(" ");
       const ok =
-        (!F.kind.size || F.kind.has(c.dataset.kind) || (c.dataset.kind === "model" && F.kind.has("theory"))) &&
+        (!F.kind.size || c.dataset.kind.split(" ").some((k) => F.kind.has(k))) &&
         (!F.targets.size || tg.some((t) => F.targets.has(t))) &&
         (!F.class.size || F.class.has(c.dataset.class)) &&
         (!F.access.size || F.access.has(c.dataset.access)) &&

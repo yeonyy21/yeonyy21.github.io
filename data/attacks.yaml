@@ -378,6 +378,7 @@
   root: "모델이 읽는 글에는 명령과 데이터를 나누는 칸이 없습니다."
   papers:
     - { t: "Not what you've signed up for: Compromising Real-World LLM-Integrated Applications with Indirect Prompt Injection", id: "2302.12173", y: 2023 }
+    - { t: "Indirect Prompt Injection in LLM-Assisted Digital Forensics: A Taxonomy of Anti-Forensic Evidence Manipulation", id: "2610.29747", y: 2026 }
   defenses: [외부 글 표시하기, 도구 권한 줄이기, 사람이 확인하는 단계, 모델 두 개로 역할 나누기]
 
 - id: rag-poisoning
@@ -393,6 +394,7 @@
   root: "검색기는 비슷한지만 볼 뿐 믿을 만한지는 모릅니다. 모델은 검색된 문서를 근거로 믿습니다."
   papers:
     - { t: "PoisonedRAG: Knowledge Corruption Attacks to Retrieval-Augmented Generation of Large Language Models", id: "2402.07867", y: 2024 }
+    - { t: "InceptionRAG: Stealthy Poisoning Attack Against Retrieval-Augmented Generation", id: "2609.16818", y: 2026 }
   defenses: [출처별 신뢰도 반영, 여러 출처 비교, 문서 추가 권한 통제]
 
 - id: agent-hijack
@@ -409,4 +411,5 @@
   papers:
     - { t: "InjecAgent: Benchmarking Indirect Prompt Injections in Tool-Integrated Large Language Model Agents", id: "2403.02691", y: 2024 }
     - { t: "AgentDojo: A Dynamic Environment to Evaluate Prompt Injection Attacks and Defenses for LLM Agents", id: "2406.13352", y: 2024 }
+    - { t: "Carried-Over and Agent-Native Threats in the Supply Chain of LLM Agent Skills", id: "2611.30932", y: 2026 }
   defenses: [최소 권한 도구 설계, 중요한 행동은 사람이 승인, 데이터 흐름 통제]

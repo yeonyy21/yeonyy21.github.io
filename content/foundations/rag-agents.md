@@ -99,4 +99,4 @@ poison = np.array([.9, .4, .12])     # 질문을 그대로 베껴 쓴 악성 글
 print(cos(q, real).round(3), cos(q, poison).round(3))   # 악성 글이 더 "관련 있음"
 ```
 
-다른 부위를 노리는 공격은 [공격 지도](/atlas/)에 모아 뒀습니다.
+같은 원리가 [압수한 증거물](/papers/forensic-prompt-injection/)이나 [설치한 skill](/papers/skill-supply-chain/)에서는 어떻게 나타나는지 따로 정리했습니다. 다른 부위를 노리는 공격은 [공격 지도](/atlas/)에 모아 뒀습니다.

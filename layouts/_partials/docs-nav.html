@@ -17,10 +17,12 @@
     {{- $notes := slice -}}{{- $guides := slice -}}
     {{- range $all.ByDate.Reverse }}{{ if .Params.guide }}{{ $guides = $guides | append . }}{{ else }}{{ $notes = $notes | append . }}{{ end }}{{ end -}}
     {{- $model := where $notes "Params.group" "model" -}}
-    {{- $rest := where $notes "Params.group" "ne" "model" -}}
+    {{- $rag := where $notes "Params.group" "rag" -}}
+    {{- $for := where $notes "Params.group" "forensic" -}}
+    {{- $rest := where $notes "Params.group" "not in" (slice "model" "rag" "forensic") -}}
     {{- $theory := where $rest "Params.kind" "theory" -}}
     {{- $sec := where $rest "Params.kind" "ne" "theory" -}}
-    {{- range slice (dict "t" "시작하기" "ps" $guides) (dict "t" "최신 모델 해부" "ps" $model) (dict "t" "구조 논문" "ps" $theory) (dict "t" "보안 논문" "ps" $sec) }}{{ if .ps }}
+    {{- range slice (dict "t" "시작하기" "ps" $guides) (dict "t" "최신 모델 해부" "ps" $model) (dict "t" "RAG와 agent" "ps" $rag) (dict "t" "포렌식과 AI" "ps" $for) (dict "t" "구조 논문" "ps" $theory) (dict "t" "보안 논문" "ps" $sec) }}{{ if .ps }}
   <div class="docs-nav-g"><span>{{ .t }}</span>
     <ul>{{ range .ps }}{{ template "docs-nav-item" (dict "p" . "cur" $cur) }}{{ end }}</ul>
   </div>

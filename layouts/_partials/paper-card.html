@@ -4,7 +4,7 @@
 {{- $code := $p.Params.code | default dict -}}
 <a class="note-row paper-card" href="{{ $p.RelPermalink }}"
    data-targets="{{ delimit ($p.Params.targets | default slice) " " }}"
-   data-kind="{{ if eq $p.Params.group "model" }}model{{ else }}{{ $p.Params.kind | default "security" }}{{ end }}" data-class="{{ $p.Params.attack_type }}" data-access="{{ $p.Params.access }}"
+   data-kind="{{ $p.Params.kind | default "security" }}{{ with $p.Params.group }} {{ . }}{{ end }}" data-class="{{ $p.Params.attack_type }}" data-access="{{ $p.Params.access }}"
    data-status="{{ $p.Params.status }}" data-year="{{ $p.Params.year }}"
    data-code="{{ if $code.repo }}yes{{ else }}no{{ end }}"
    data-difficulty="{{ $p.Params.difficulty | default 3 }}" data-date="{{ $p.Date.Unix }}">
