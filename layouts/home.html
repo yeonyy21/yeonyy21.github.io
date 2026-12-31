@@ -35,7 +35,7 @@
   <section>
     <div class="sec-title"><h2>읽는 순서</h2><a href="{{ "foundations/" | relURL }}">기초 {{ len $found }}편 전체 보기</a></div>
     <ol class="path">
-      {{- range $n := seq 9 }}{{ $ps := where $found "Params.stage" $n }}{{ with $ps }}{{ $s := index $stages (string $n) }}
+      {{- range $n := seq 11 }}{{ $ps := where $found "Params.stage" $n }}{{ with $ps }}{{ $s := index $stages (string $n) }}
       <li><a href="{{ (index . 0).RelPermalink }}"><b>{{ $s.t }}</b><span>{{ $s.s }}</span><small>{{ len . }}편</small></a></li>
       {{- end }}{{ end }}
     </ol>

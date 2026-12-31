@@ -8,7 +8,7 @@
   <a class="docs-nav-top" href="{{ .CurrentSection.RelPermalink }}">{{ .CurrentSection.Title }}</a>
   {{- if eq .Section "foundations" }}
     {{- $stages := partial "stages.html" . -}}
-    {{- range $n := seq 0 9 }}{{ $ps := where $all "Params.stage" $n }}{{ with $ps }}
+    {{- range $n := seq 0 11 }}{{ $ps := where $all "Params.stage" $n }}{{ with $ps }}
   <div class="docs-nav-g"><span>{{ if $n }}{{ $n }}. {{ end }}{{ (index $stages (string $n)).t }}</span>
     <ul>{{ range .ByWeight }}{{ template "docs-nav-item" (dict "p" . "cur" $cur) }}{{ end }}</ul>
   </div>

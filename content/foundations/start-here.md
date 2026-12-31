@@ -125,6 +125,7 @@ print(prompt)
 | 공격이 어떻게 통하는지 빨리 보고 싶다 | [RAG와 agent](/foundations/rag-agents/) → [GCG](/papers/gcg/) → [공격 지도](/atlas/) |
 | 모델 구조를 차근차근 알고 싶다 | [Tensor와 shape](/foundations/tensors/) → [Tokenizer와 embedding](/foundations/tokenizer-embedding/) → [Attention](/foundations/attention/) → [KV cache](/foundations/kv-cache/) |
 | 내 데이터로 모델을 가르치고 싶다 | [학습 과정](/foundations/training-pipeline/) → [LoRA와 QLoRA](/foundations/peft-lora/) → [Fine-tuning 실전](/foundations/finetuning-recipes/) |
+| LangChain 같은 도구로 앱을 만들고 싶다 | [라이브러리 지도](/foundations/library-map/) → [LangChain](/foundations/langchain/) → [LangGraph](/foundations/langgraph/) |
 | 최신 모델이 궁금하다 | [Qwen의 변화](/papers/qwen-family/) → [Mistral 5 해부](/papers/mistral-5/) |
 
 어느 길이든 수식이 나오면 건너뛰어도 됩니다. 이 블로그의 수식은 앞뒤 문장에 같은 내용을 말로 풀어 두었습니다. 글을 먼저 읽고, 궁금해졌을 때 돌아오면 훨씬 쉽습니다. 글 위쪽의 "먼저 알아 둘 말"을 펼치면 그 글에 나오는 용어의 뜻을 미리 볼 수 있습니다.

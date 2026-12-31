@@ -11,7 +11,7 @@
   </section>
 
   <section class="roadmap">
-    {{- range $n := seq 0 9 }}{{ $ps := where $pages "Params.stage" $n }}{{ with $ps }}{{ $s := index $stages (string $n) }}
+    {{- range $n := seq 0 11 }}{{ $ps := where $pages "Params.stage" $n }}{{ with $ps }}{{ $s := index $stages (string $n) }}
     <div class="rm-stage">
       <div class="rm-stage-h"><h2>{{ if $n }}{{ $n }}. {{ end }}{{ $s.t }}</h2></div>
       <ol class="rm-nodes">
