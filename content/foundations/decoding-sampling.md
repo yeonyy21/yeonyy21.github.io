@@ -11,7 +11,7 @@ widgets: [sampling, logit-subspace]
 models: [llama-3.1-8b, gpt-4o, deepseek-v4-pro]
 refs:
   papers:
-    - { t: "The Curious Case of Neural Text Degeneration", who: "Holtzman et al.", y: 2019, arxiv: "1904.09751", note: "top-p(nucleus) sampling. 가장 그럴듯한 글이 왜 가장 지루한지." }
+    - { t: "The Curious Case of Neural Text Degeneration", who: "Holtzman et al.", y: 2019, arxiv: "1904.09751", notepage: "/papers/nucleus-sampling/", note: "top-p(nucleus) sampling. 가장 그럴듯한 글이 왜 가장 지루한지." }
     - { t: "Turning Up the Heat: Min-p Sampling for Creative and Coherent LLM Outputs", who: "Nguyen et al.", y: 2024, arxiv: "2407.01082", note: "모델의 자신감에 따라 문턱을 바꾸는 방법." }
     - { t: "Catastrophic Jailbreak of Open-source LLMs via Exploiting Generation", who: "Huang et al.", y: 2023, arxiv: "2310.06987", note: "sampling 설정만 바꿔서 alignment를 무너뜨린 공격." }
     - { t: "Stealing Part of a Production Language Model", who: "Carlini et al.", y: 2024, arxiv: "2403.06634", note: "logits에서 마지막 layer를 복원." }
@@ -98,4 +98,4 @@ for T in (.5, 1, 2):
     print(T, p.round(3), "top-p:", top_p, "min-p:", (p >= .1 * p[0]).sum())
 ```
 
-단어를 여러 개씩 한꺼번에 뽑는 방법은 [Speculative Decoding](/foundations/speculative-decoding/)에서 이어집니다.
+단어를 여러 개씩 한꺼번에 뽑는 방법은 [Speculative Decoding](/foundations/speculative-decoding/)에서 이어집니다. 뽑는 순간에 표시를 남겨 AI가 쓴 글을 알아보는 방법은 [watermark 노트](/papers/llm-watermark/)에, 모델마다 답이 비슷해지는 현상은 [Artificial Hivemind 노트](/papers/artificial-hivemind/)에 적었습니다.

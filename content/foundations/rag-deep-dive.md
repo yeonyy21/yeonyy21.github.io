@@ -200,3 +200,5 @@ adv_texts = [adv_text_a + i for i in adv_texts_b]
 여기까지가 기본기입니다. 층층이 찾기, agent처럼 되풀이해 찾기, 문서를 사진으로 읽기 같은 요즘 방법은 [2026년의 RAG](/foundations/rag-2026/)에 이어서 모았습니다.
 
 문서를 넣어도 말투나 답의 형식은 잘 바뀌지 않습니다. 그럴 때는 모델을 직접 가르칩니다. [Fine-tuning 실전](/foundations/finetuning-recipes/)에서 이어집니다.
+
+검색에 쓰는 embedding 모델이 어떻게 만들어지는지 궁금하면 [BERT와 ModernBERT](/papers/modernbert/)부터 읽어 보세요.

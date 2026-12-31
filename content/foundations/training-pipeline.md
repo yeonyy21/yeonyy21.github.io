@@ -122,3 +122,5 @@ print(-math.log(1 / (1 + math.exp(-0.1 * delta))))    # 0.5543…
 ```
 
 정답을 확인할 수 있는 문제로 가르치는 방법은 [Reasoning과 RL](/foundations/reasoning-rl/)에서, 적은 메모리로 fine-tuning하는 방법은 [LoRA](/foundations/peft-lora/)에서 이어집니다.
+
+다음 단어 맞히기 대신 빈칸 채우기로 배우는 모델도 있습니다. 둘을 똑같은 조건에서 비교한 결과가 [Ettin 노트](/papers/ettin/)에 있습니다.

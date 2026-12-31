@@ -14,7 +14,7 @@ refs:
     - { t: "Attention Is All You Need", who: "Vaswani et al.", y: 2017, arxiv: "1706.03762", notepage: "/papers/attention-is-all-you-need/", note: "Section 3.2.2가 Multi-Head Attention입니다." }
     - { t: "Fast Transformer Decoding: One Write-Head is All You Need", who: "Shazeer", y: 2019, arxiv: "1911.02150", note: "Multi-Query Attention(MQA)의 원 논문." }
     - { t: "GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints", who: "Ainslie et al.", y: 2023, arxiv: "2305.13245", note: "MHA와 MQA 사이의 타협점. 지금 가장 널리 쓰입니다." }
-    - { t: "Gated Attention for Large Language Models: Non-linearity, Sparsity, and Attention-Sink-Free", who: "Qiu et al. (Qwen)", y: 2025, arxiv: "2505.06708", note: "Qwen3-Next와 Qwen4가 쓰는 output gate. Figure 2의 attention sink 비교를 보세요." }
+    - { t: "Gated Attention for Large Language Models: Non-linearity, Sparsity, and Attention-Sink-Free", who: "Qiu et al. (Qwen)", y: 2025, arxiv: "2505.06708", notepage: "/papers/gated-attention/", note: "Qwen3-Next와 Qwen4가 쓰는 output gate. Figure 2의 attention sink 비교를 보세요." }
   code:
     - { repo: "harvardnlp/annotated-transformer", ref: "debc9fd747bb2123160a98046ad1c2d4da44a567", path: "the_annotated_transformer.py", line: 589, fn: "MultiHeadedAttention", what: "논문 식을 거의 그대로 옮긴 구현." }
     - { repo: "huggingface/transformers", ref: "d21dedb0b9e270a24da1f0df4cc169510b54dd8d", path: "src/transformers/models/llama/modeling_llama.py", line: 168, fn: "repeat_kv", what: "GQA의 핵심. KV head를 복사해 query head 수에 맞춥니다." }

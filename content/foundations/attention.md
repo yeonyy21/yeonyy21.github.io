@@ -192,4 +192,4 @@ print(w @ V)    # tensor([[6.1549, 3.8451]])
 print(F.scaled_dot_product_attention(q[None], K[None], V[None]))  # 같은 값
 ```
 
-다음 글에서는 이 계산을 여러 벌 동시에 돌립니다. 논문 전체가 궁금하면 [Attention Is All You Need 노트](/papers/attention-is-all-you-need/)를 읽어 보세요.
+다음 글에서는 이 계산을 여러 벌 동시에 돌립니다. 논문 전체가 궁금하면 [Attention Is All You Need 노트](/papers/attention-is-all-you-need/)를 읽어 보세요. 뒤 단어까지 모두 보는 모델은 [BERT와 ModernBERT 노트](/papers/modernbert/)에서 만납니다.

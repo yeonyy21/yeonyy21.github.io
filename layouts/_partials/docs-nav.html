@@ -19,10 +19,13 @@
     {{- $model := where $notes "Params.group" "model" -}}
     {{- $rag := where $notes "Params.group" "rag" -}}
     {{- $for := where $notes "Params.group" "forensic" -}}
-    {{- $rest := where $notes "Params.group" "not in" (slice "model" "rag" "forensic") -}}
+    {{- $gen := where $notes "Params.group" "generation" -}}
+    {{- $bert := where $notes "Params.group" "bert" -}}
+    {{- $agent := where $notes "Params.group" "agent" -}}
+    {{- $rest := where $notes "Params.group" "not in" (slice "model" "rag" "forensic" "generation" "bert" "agent") -}}
     {{- $theory := where $rest "Params.kind" "theory" -}}
     {{- $sec := where $rest "Params.kind" "ne" "theory" -}}
-    {{- range slice (dict "t" "시작하기" "ps" $guides) (dict "t" "최신 모델 해부" "ps" $model) (dict "t" "RAG와 agent" "ps" $rag) (dict "t" "포렌식과 AI" "ps" $for) (dict "t" "구조 논문" "ps" $theory) (dict "t" "보안 논문" "ps" $sec) }}{{ if .ps }}
+    {{- range slice (dict "t" "시작하기" "ps" $guides) (dict "t" "최신 모델 해부" "ps" $model) (dict "t" "RAG와 agent" "ps" $rag) (dict "t" "포렌식과 AI" "ps" $for) (dict "t" "구조 논문" "ps" $theory) (dict "t" "글쓰기(자연어 생성)" "ps" $gen) (dict "t" "BERT 계열" "ps" $bert) (dict "t" "Agent 기능" "ps" $agent) (dict "t" "보안 논문" "ps" $sec) }}{{ if .ps }}
   <div class="docs-nav-g"><span>{{ .t }}</span>
     <ul>{{ range .ps }}{{ template "docs-nav-item" (dict "p" . "cur" $cur) }}{{ end }}</ul>
   </div>

@@ -157,6 +157,6 @@ injection_weights = 2 * torch.sigmoid(self.block_inject_weight(hyper_input_norme
 | mHC | 4 | doubly stochastic | DeepSeek-V4 |
 | Gated Residual | 4 | identity + 읽기·쓰기 gate | Qwen4 |
 
-Kimi K3의 model card에는 Attention Residuals(AttnRes)라는 방식이 나옵니다. 앞 layer들의 출력을 다 더하지 않고 골라서 읽는 설계입니다.
+Kimi K3의 model card에는 Attention Residuals(AttnRes)라는 방식이 나옵니다. 앞 layer들의 출력을 다 더하지 않고 골라서 읽는 설계입니다. [Attention Residuals 노트](/papers/attention-residuals/)에서 그림과 숫자로 풀었습니다.
 
 메모장에 실제로 무엇을 쓰는지는 [Attention](/foundations/attention/)과 [Transformer Block](/foundations/transformer-block/)에서 이어집니다.

@@ -82,3 +82,5 @@ print(round(L(280e9, 300e9), 3), round(L(70e9, 1.4e12), 3))   # 1.993 1.937
 ```
 
 이 많은 계산을 실제로 해내는 기계가 궁금하다면 [GPU 구조](/foundations/gpu-architecture/)로 넘어가세요.
+
+자료를 늘릴 때 모델이 언제 외우기를 멈추고 이해하기 시작하는지는 [모델이 외우는 양 노트](/papers/model-memorization/)에서 다룹니다.

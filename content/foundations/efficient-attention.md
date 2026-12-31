@@ -13,7 +13,7 @@ refs:
   papers:
     - { t: "Longformer: The Long-Document Transformer", who: "Beltagy et al.", y: 2020, arxiv: "2004.05150", note: "sliding window + global attention 조합의 고전." }
     - { t: "Efficient Streaming Language Models with Attention Sinks", who: "Xiao et al.", y: 2023, arxiv: "2309.17453", note: "StreamingLLM. 처음 몇 token을 버리면 왜 모델이 망가지는지." }
-    - { t: "Native Sparse Attention: Hardware-Aligned and Natively Trainable Sparse Attention", who: "Yuan et al. (DeepSeek)", y: 2025, arxiv: "2502.11089", note: "학습 때부터 sparse하게. DSA와 CSA의 뿌리." }
+    - { t: "Native Sparse Attention: Hardware-Aligned and Natively Trainable Sparse Attention", who: "Yuan et al. (DeepSeek)", y: 2025, arxiv: "2502.11089", notepage: "/papers/native-sparse-attention/", note: "학습 때부터 sparse하게. DSA와 CSA의 뿌리." }
     - { t: "MiniMax Sparse Attention", who: "Lai et al.", y: 2026, arxiv: "2606.13392", note: "GQA 위에 block 단위 선택을 얹은 단순한 설계." }
     - { t: "DeepSeek-V4: Towards Highly Efficient Million-Token Context Intelligence", who: "DeepSeek-AI", y: 2026, arxiv: "2606.19348", notepage: "/papers/deepseek-v4/", note: "CSA와 HCA." }
   code:
@@ -122,4 +122,4 @@ print(len(cand), "개만 보고 찾은 token:", cand[p.argmax()])           # 12
 
 sparse attention에서 indexer가 고르지 않은 단어는 없는 것이나 마찬가지입니다. 공격자가 자기 문장이 늘 뽑히게 만들거나, 안전 지시가 뽑히지 않게 밀어낸다면 어떻게 될까요? 공개된 연구는 아직 많지 않습니다. 상위 몇 개를 고르는 부품이 위험해진 사례로는 MoE의 router를 노린 [prompt stealing](/papers/moe-prompt-stealing/)이 먼저 나와 있습니다.
 
-고르지 않고 요약해 버리는 길도 있습니다. [Linear Attention](/foundations/linear-attention/)에서 다룹니다. CSA와 HCA는 [DeepSeek-V4 노트](/papers/deepseek-v4/)에 자세히 적었습니다.
+고르지 않고 요약해 버리는 길도 있습니다. [Linear Attention](/foundations/linear-attention/)에서 다룹니다. CSA와 HCA는 [DeepSeek-V4 노트](/papers/deepseek-v4/)에 자세히 적었습니다. 가까운 단어만 보는 층이 왜 도움이 되는지는 [local attention 노트](/papers/local-attention/)에서 작은 실험으로 확인합니다.

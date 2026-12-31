@@ -141,4 +141,4 @@ print(S @ k1, S @ k2)              # 3.8 1.0  ← 비슷한 key끼리의 간섭
 
 prompt injection은 문서에 숨긴 명령으로 모델을 움직이는 공격입니다. 이를 막는 방법 가운데 믿을 수 없는 문서의 단어를 attention에서 가리는 방법이 있습니다. 단어마다 칸이 나뉜 KV cache에서는 그 칸만 가리면 됩니다. linear attention에서는 모든 단어가 판 하나에 섞여 들어가서, 나중에 특정 문서만 골라 빼기가 어렵습니다. linear attention을 섞은 모델이 늘수록 이 문제도 커집니다.
 
-짝을 이루는 sparse attention은 [앞 글](/foundations/efficient-attention/)에 있고, 논문은 [Gated Delta Networks 노트](/papers/gated-deltanet/)에서 자세히 읽습니다.
+짝을 이루는 sparse attention은 [앞 글](/foundations/efficient-attention/)에 있고, 논문은 [Gated Delta Networks 노트](/papers/gated-deltanet/)에서 자세히 읽습니다. 섞인 기억에서 원하는 것을 또렷하게 꺼내는 방법은 [curvature query 노트](/papers/curvature-query/)에 있습니다.

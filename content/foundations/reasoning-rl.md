@@ -90,4 +90,4 @@ r = np.array([1, 0, 0, 1, 0, 0, 0, 0.])
 print(((r - r.mean()) / r.std(ddof=1)).round(2))   # [ 1.62 -0.54 -0.54  1.62 -0.54 …]
 ```
 
-RL 앞에 어떤 단계가 있었는지는 [학습 과정](/foundations/training-pipeline/)에, 길어진 풀이를 빨리 쓰는 방법은 [Speculative Decoding](/foundations/speculative-decoding/)에 있습니다.
+RL 앞에 어떤 단계가 있었는지는 [학습 과정](/foundations/training-pipeline/)에, 길어진 풀이를 빨리 쓰는 방법은 [Speculative Decoding](/foundations/speculative-decoding/)에 있습니다. 풀이의 길이를 low, high처럼 조절하는 방법은 [reasoning effort 노트](/papers/reasoning-effort/)에서 다룹니다.

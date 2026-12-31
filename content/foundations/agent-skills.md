@@ -8,7 +8,7 @@ stage: 7
 components: [agent, rag, context]
 refs:
   papers:
-    - { t: "SkillsBench: Benchmarking How Well Agent Skills Work Across Diverse Tasks", who: "Li et al.", y: 2026, arxiv: "2602.12670", note: "skill이 실제로 도움이 되는지 87개 과제로 잰 시험." }
+    - { t: "SkillsBench: Benchmarking How Well Agent Skills Work Across Diverse Tasks", who: "Li et al.", y: 2026, arxiv: "2602.12670", notepage: "/papers/skillsbench/", note: "skill이 실제로 도움이 되는지 87개 과제로 잰 시험." }
     - { t: "SkillRet: A Large-Scale Benchmark for Skill Retrieval in LLM Agents", who: "Kang et al.", y: 2026, arxiv: "2605.05726", note: "skill이 많을 때 맞는 것을 찾는 문제." }
   code:
     - { repo: "benchflow-ai/skillsbench", ref: "c4fd665ad7221c9071263668fd77adf6ad3703d7", path: "tasks/suricata-custom-exfil/environment/skills/pcap-triage-tshark/SKILL.md", line: 1, fn: "pcap-triage-tshark", what: "패킷 파일을 살펴보는 skill의 실제 예시." }
