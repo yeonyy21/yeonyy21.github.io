@@ -17,8 +17,10 @@
     </div>
   </section>
 
+  {{ partial "home-anatomy.html" . }}
+
   <section class="xsec" aria-labelledby="xsec-t">
-    <div class="sec-title"><h2 id="xsec-t">요즘 모델의 단면</h2><a href="{{ "models/" | relURL }}">{{ len hugo.Data.models }}개 모델 비교하기</a></div>
+    <div class="sec-title"><h2 id="xsec-t">다른 모델은 몇 층일까</h2><a href="{{ "models/" | relURL }}">{{ len hugo.Data.models }}개 모델 비교하기</a></div>
     <p class="sec-lead">막대 하나가 layer 하나입니다. 높을수록 과거를 꼼꼼히 다시 보고, 낮을수록 짧게 요약해 기억합니다.</p>
     <ul class="xsec-list">
       {{- range slice "mistral-5-nano" "mistral-large-4" "qwen4-35b-a3b" "deepseek-v4-pro" "kimi-k3" }}{{ $id := . }}

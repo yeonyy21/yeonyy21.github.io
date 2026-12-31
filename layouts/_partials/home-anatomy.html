@@ -1,0 +1,115 @@
+{{- /* 대문 그림: Qwen4-35B-A3B 한 대를 층층이 쌓은 단면도.
+      숫자는 data/models.yaml 과 content/papers/qwen4 의 계산을 따른다.
+      왼쪽 탑과 오른쪽 칸은 번호(data-k)로 이어진다. static/js/anatomy.js 가 강조를 맡는다. */ -}}
+{{- $cx := 215 -}}
+<section class="anatomy" id="anatomy" aria-labelledby="an-t">
+  <div class="sec-title"><h2 id="an-t">요즘 모델은 이렇게 생겼습니다</h2><a href="{{ "papers/qwen4/" | relURL }}">이 모델 자세히 읽기</a></div>
+  <div class="an-head">
+    <p class="sec-lead">2026년 12월에 공개된 Qwen4-35B-A3B를 층층이 쌓아 그렸습니다. 글과 사진이 맨 아래로 들어가 40층을 지나면 다음 단어가 나옵니다. 번호가 같은 칸에 설명이 있습니다.</p>
+    <button class="btn" type="button" id="an-play" hidden>차례로 따라가기</button>
+  </div>
+  <div class="an-grid">
+    <figure class="an-tower">
+      <svg viewBox="0 0 480 1140" role="img" aria-label="아래에서 글과 사진이 들어가 40층을 지나 위로 다음 단어가 나오는 모델 단면도. 17층부터 20층까지는 속이 보이게 벌려 그렸습니다.">
+        <defs>
+          <g id="an-slab"><path class="an-t" d="M215 -34 337 0 215 34 93 0Z"/><path class="an-l" d="M93 0 215 34V39L93 5Z"/><path class="an-r" d="M337 0 215 34V39L337 5Z"/></g>
+          <g id="an-thin"><path class="an-l" d="M93 5 215 39V42L93 8Z"/><path class="an-r" d="M337 5 215 39V42L337 8Z"/></g>
+          <g id="an-plate"><path class="an-t" d="M215 -34 337 0 215 34 93 0Z"/><path class="an-l" d="M93 0 215 34V43L93 9Z"/><path class="an-r" d="M337 0 215 34V43L337 9Z"/></g>
+          <g id="an-memo" transform="matrix(1.22 .34 -1.22 .34 215 -34)">
+            {{- range $r := seq 0 9 }}{{ range $c := seq 0 9 }}{{ $h := mod (add (mul $r 7) (mul $c 5) (mul $r $c)) 11 }}<rect x="{{ add 5.5 (mul $c 9) }}" y="{{ add 5.5 (mul $r 9) }}" width="7.4" height="7.4" class="an-c{{ if lt $h 3 }} a{{ else if lt $h 6 }} b{{ end }}"/>{{ end }}{{ end -}}
+          </g>
+          <g id="an-pick" transform="matrix(1.22 .34 -1.22 .34 215 -34)">
+            {{- range $r := seq 0 8 }}{{ range $b := seq 0 3 }}{{ $on := in (slice 2 5 11 16 22 27 31 34) (add (mul $r 4) $b) }}{{ range $c := seq 0 3 }}<rect x="{{ add 5.5 (add (mul $b 23) (mul $c 5)) }}" y="{{ add 5.5 (mul $r 10) }}" width="4.2" height="7.5" class="an-c{{ if $on }} a{{ end }}"/>{{ end }}{{ end }}{{ end -}}
+          </g>
+          <g id="an-moe" transform="matrix(1.22 .34 -1.22 .34 215 -34)">
+            {{- range $r := seq 0 15 }}{{ range $c := seq 0 15 }}{{ $on := in (slice 23 50 77 121 142 187 206 249) (add (mul $r 16) $c) }}<circle cx="{{ add 8 (mul $c 5.6) }}" cy="{{ add 8 (mul $r 5.6) }}" r="{{ if $on }}2.9{{ else }}1.7{{ end }}" class="an-c{{ if $on }} a{{ end }}"/>{{ end }}{{ end -}}
+          </g>
+        </defs>
+
+        {{- /* 네 갈래 통로 */}}
+        <g class="lanes" data-k="3">
+          {{- range $x := slice 30 38 46 54 }}<path d="M{{ $x }} 1030V92"/>{{ end }}
+          <path class="join" d="M93 1030H30M30 92H215V66"/>
+          <path class="head" d="M209 74 215 63 221 74"/>
+          {{- range $i, $x := slice 30 38 46 54 }}<circle class="run" cx="{{ $x }}" cy="0" r="3.6" style="animation-delay:-{{ mul $i 2.3 }}s"/>{{ end }}
+        </g>
+
+        {{- /* 고른 단어를 다시 입력으로 */}}
+        <g class="loop" data-k="7"><path d="M264 43H470V1102H350"/><path class="head" d="M360 1096 349 1102 360 1108"/></g>
+
+        {{- /* 입력과 embedding */}}
+        <g data-k="1">
+          <g class="k-in"><use href="#an-plate" y="1030"/>
+            <g transform="matrix(1.22 .34 -1.22 .34 215 996)">{{ range $r := seq 0 3 }}{{ range $c := seq 0 15 }}<rect x="{{ add 6 (mul $c 5.6) }}" y="{{ add 8 (mul $r 22) }}" width="4.2" height="16" class="an-c{{ if lt (mod (add (mul $c 5) (mul $r 7)) 9) 4 }} a{{ end }}"/>{{ end }}{{ end }}</g></g>
+          <path class="wire" d="M215 1086V1078"/>
+          <g class="photo"><rect x="82" y="1086" width="34" height="34" rx="4"/><path d="M99 1086V1120M82 1103H116"/><circle cx="107" cy="1095" r="3.6"/><path class="hill" d="M83 1118 94 1105 102 1113 108 1108 115 1116V1118Z"/></g>
+          <g class="chips"><rect x="126" y="1086" width="36" height="34" rx="6"/><rect x="170" y="1086" width="80" height="34" rx="6"/><rect x="258" y="1086" width="62" height="34" rx="6"/>
+            <text x="144" y="1108">이</text><text x="210" y="1108">음식은</text><text x="289" y="1108">김치</text></g>
+          <text class="lab" x="378" y="1035">Embedding</text>
+        </g>
+
+        {{- /* 1~16층 */}}
+        {{- range $j := seq 0 15 }}{{ $g := div $j 4 }}{{ $y := sub 968 (add (mul $j 10) (mul $g 6)) }}{{ $s := eq (mod $j 4) 3 }}
+        <use href="#an-thin" y="{{ $y }}" class="k-moe" data-k="6"/><use href="#an-slab" y="{{ $y }}" class="{{ if $s }}k-sp{{ else }}k-lin{{ end }}" data-k="{{ if $s }}5 8{{ else }}4{{ end }}"/>
+        {{- end }}
+        <g class="brk"><path d="M346 966H352V806H346"/><text class="lab2" x="362" y="884">1~16층</text><text class="sub" x="362" y="902">같은 묶음 4번</text></g>
+        <g data-k="2"><path class="wire k-ng" d="M339 958 352 984H362"/><g class="k-ng tbl">{{ range $r := seq 0 2 }}{{ range $c := seq 0 5 }}<rect x="{{ add 386 (mul $c 11) }}" y="{{ add 967 (mul $r 11) }}" width="9" height="9" class="an-c{{ if and (eq $r 1) (eq $c 3) }} a{{ end }}"/>{{ end }}{{ end }}</g></g>
+
+        {{- /* 벌려 그린 17~20층 */}}
+        {{- range $p := seq 0 7 }}{{ $y := sub 740 (mul $p 46) }}{{ $moe := eq (mod $p 2) 1 }}{{ $sp := eq $p 6 }}
+        <g data-k="{{ if $moe }}6{{ else if $sp }}5 8{{ else }}4{{ end }}">
+          <g class="{{ if $moe }}k-moe{{ else if $sp }}k-sp{{ else }}k-lin{{ end }}"><use href="#an-plate" y="{{ $y }}"/><use href="#{{ if $moe }}an-moe{{ else if $sp }}an-pick{{ else }}an-memo{{ end }}" y="{{ $y }}"/></g>
+          <text class="lab" x="{{ if in (slice 0 1 6) $p }}378{{ else }}352{{ end }}" y="{{ add $y 5 }}">{{ if $moe }}MoE{{ else if $sp }}Sparse{{ else }}DeltaNet{{ end }}</text>
+        </g>
+        <g class="tap" data-k="3"><path d="M54 {{ $y }}H92"/><circle cx="73" cy="{{ $y }}" r="4"/></g>
+        {{- end }}
+        <g class="brk">{{ range $i := seq 0 3 }}{{ $y := sub 740 (mul $i 92) }}<text class="sub" x="352" y="{{ sub $y 18 }}">{{ add 17 $i }}층</text>{{ end }}</g>
+        <text class="lab" data-k="8" x="378" y="490">KV cache</text>
+
+        {{- /* 21~40층 */}}
+        {{- range $j := seq 0 19 }}{{ $g := div $j 4 }}{{ $y := sub 358 (add (mul $j 10) (mul $g 6)) }}{{ $s := eq (mod $j 4) 3 }}
+        <use href="#an-thin" y="{{ $y }}" class="k-moe" data-k="6"/><use href="#an-slab" y="{{ $y }}" class="{{ if $s }}k-sp{{ else }}k-lin{{ end }}" data-k="{{ if $s }}5 8{{ else }}4{{ end }}"/>
+        {{- end }}
+        <g class="brk"><path d="M346 362H352V142H346"/><text class="lab2" x="362" y="248">21~40층</text><text class="sub" x="362" y="266">같은 묶음 5번</text></g>
+
+        {{- /* 출력 */}}
+        <g class="out" data-k="7"><rect x="168" y="24" width="94" height="38" rx="7"/><text x="215" y="49">찌개</text></g>
+        <text class="sub" x="280" y="34">고른 단어를 다시 넣기</text>
+
+        {{- /* 번호. 누르면 설명 칸으로 간다 */}}
+        {{- range slice (slice 1 62 1103) (slice 2 372 984) (slice 3 42 790) (slice 4 362 740) (slice 5 362 464) (slice 6 362 694) (slice 7 146 43) (slice 8 362 485) }}
+        <a class="num" href="#an-{{ index . 0 }}" data-go="{{ index . 0 }}" aria-label="{{ index . 0 }}번 설명 보기"><circle class="hit" cx="{{ index . 1 }}" cy="{{ index . 2 }}" r="17"/><circle cx="{{ index . 1 }}" cy="{{ index . 2 }}" r="10.5"/><text x="{{ index . 1 }}" y="{{ add (index . 2) 4.5 }}">{{ index . 0 }}</text></a>
+        {{- end }}
+      </svg>
+    </figure>
+
+    <ol class="an-parts">
+      <li id="an-1" data-p="1"><h3>글과 사진을 숫자로 바꾸기</h3>
+        <svg viewBox="0 0 300 104" aria-hidden="true"><g class="photo"><rect x="4" y="18" width="68" height="68" rx="5"/><path class="hill" d="M6 82 28 54 44 70 56 60 70 78V84H6Z"/><circle cx="55" cy="36" r="7"/><path d="M38 18V86M4 52H72"/></g><g class="chips"><rect x="84" y="35" width="58" height="34" rx="6"/><text x="113" y="57">김치</text></g><path class="wire" d="M150 52H176"/><path class="head" d="M170 46 178 52 170 58"/><g class="k-in">{{ range $r := seq 0 3 }}{{ range $c := seq 0 9 }}<rect x="{{ add 188 (mul $c 11) }}" y="{{ add 20 (mul $r 17) }}" width="9" height="14" rx="1.5" class="an-c{{ if lt (mod (add (mul $c 5) (mul $r 7)) 9) 3 }} a{{ else if lt (mod (add (mul $c 5) (mul $r 7)) 9) 6 }} b{{ end }}"/>{{ end }}{{ end }}</g></svg>
+        <p>글은 token으로, 사진은 작은 조각으로 자릅니다. 조각마다 뜻을 담은 숫자 2,048개로 바꿉니다. <a href="{{ "foundations/tokenizer-embedding/" | relURL }}">Embedding</a></p></li>
+      <li id="an-2" data-p="2"><h3>외워 둔 단어 묶음 꺼내기</h3>
+        <svg viewBox="0 0 300 104" aria-hidden="true"><g class="chips"><rect x="4" y="35" width="66" height="34" rx="6"/><text x="37" y="57">음식은</text><rect x="74" y="35" width="50" height="34" rx="6"/><text x="99" y="57">김치</text></g><path class="wire" d="M130 52H150"/><path class="head" d="M144 46 152 52 144 58"/><g class="k-ng">{{ range $r := seq 0 4 }}{{ range $c := seq 0 10 }}<rect x="{{ add 162 (mul $c 12.4) }}" y="{{ add 12 (mul $r 16.4) }}" width="10.4" height="14" rx="1.5" class="an-c{{ if and (eq $r 2) (ge $c 4) (le $c 6) }} a{{ end }}"/>{{ end }}{{ end }}</g></svg>
+        <p>이웃한 두세 단어를 약 1,000만 칸짜리 표 16개에서 찾아 2층에 더합니다. 계산하지 않고 찾기만 해서 빠릅니다. <a href="{{ "papers/qwen4/" | relURL }}">N-gram embedding</a></p></li>
+      <li id="an-3" data-p="3"><h3>네 갈래 통로로 나르기</h3>
+        <svg viewBox="0 0 300 104" aria-hidden="true"><g class="lanes">{{ range $y := slice 16 26 36 46 }}<path d="M4 {{ $y }}H288"/>{{ end }}<path class="head" d="M284 23 296 31 284 39"/></g><g class="tap"><path d="M34 46V80H52M132 80H150V46M176 46V80H194M254 80H272V46"/><circle cx="34" cy="62" r="4.5"/><circle cx="150" cy="62" r="4.5"/><circle cx="176" cy="62" r="4.5"/><circle cx="272" cy="62" r="4.5"/></g><g class="bx"><rect class="k-lin" x="52" y="66" width="80" height="28" rx="5"/><rect class="k-moe" x="194" y="66" width="60" height="28" rx="5"/><text x="92" y="85">Attention</text><text x="224" y="85">MoE</text></g></svg>
+        <p>부품마다 통로에서 읽고, 계산한 결과를 다시 더합니다. 갈래마다 얼마나 읽고 쓸지는 gate(동그라미)가 정합니다. <a href="{{ "foundations/residual-norm/" | relURL }}">Residual</a></p></li>
+      <li id="an-4" data-p="4"><h3>DeltaNet 30층, 메모에 요약하기</h3>
+        <svg viewBox="0 0 300 104" aria-hidden="true"><g class="read">{{ range $r := seq 0 1 }}{{ $y := add 24 (mul $r 50) }}<path d="M4 {{ $y }}H{{ cond (eq $r 0) 46 196 }}"/>{{ end }}</g><text class="sub" x="4" y="46">1만 token</text><text class="sub" x="4" y="96">100만 token</text><path class="wire" d="M56 24H214M204 74H214"/><path class="head" d="M210 18 218 24 210 30M210 68 218 74 210 80"/><g class="k-lin">{{ range $k := seq 0 1 }}{{ range $r := seq 0 3 }}{{ range $c := seq 0 6 }}{{ $h := mod (add (mul $r 7) (mul $c 5) (mul $k 3)) 11 }}<rect x="{{ add 228 (mul $c 9.6) }}" y="{{ add (add 6 (mul $k 50)) (mul $r 9.6) }}" width="8" height="8" rx="1" class="an-c{{ if lt $h 4 }} a{{ else if lt $h 7 }} b{{ end }}"/>{{ end }}{{ end }}{{ end }}</g></svg>
+        <p>읽은 내용을 크기가 정해진 메모에 고쳐 적습니다. 글이 100배 길어져도 메모는 커지지 않습니다. <a href="{{ "foundations/linear-attention/" | relURL }}">Linear attention</a></p></li>
+      <li id="an-5" data-p="5"><h3>Sparse attention 10층, 원문 다시 보기</h3>
+        <svg viewBox="0 0 300 104" aria-hidden="true"><g class="k-sp">{{ $sc := slice 11 17 38 9 14 33 8 20 12 43 16 10 }}{{ range $b, $h := $sc }}{{ $on := ge $h 30 }}{{ $x := add 4 (mul $b 24.6) }}<rect x="{{ $x }}" y="{{ sub 64 $h }}" width="21" height="{{ $h }}" rx="2" class="an-c{{ if $on }} b{{ end }}"/>{{ range $c := seq 0 3 }}<rect x="{{ add $x (mul $c 5.4) }}" y="70" width="4.6" height="26" rx="1" class="an-c{{ if $on }} a{{ end }}"/>{{ end }}{{ end }}</g><text class="sub" x="4" y="12">묶음마다 매긴 점수</text></svg>
+        <p>지나간 token을 네 개씩 묶어 점수를 매깁니다. 가장 높은 512묶음만 원문 그대로 다시 읽습니다. <a href="{{ "foundations/efficient-attention/" | relURL }}">Sparse attention</a></p></li>
+      <li id="an-6" data-p="6"><h3>전문가 256명 중 8명만 일하기</h3>
+        <svg viewBox="0 0 300 104" aria-hidden="true"><g class="k-moe">{{ range $r := seq 0 7 }}{{ range $c := seq 0 31 }}{{ $on := in (slice 13 37 74 98 131 168 201 246) (add (mul $r 32) $c) }}<circle cx="{{ add 8 (mul $c 9.1) }}" cy="{{ add 14 (mul $r 11) }}" r="{{ if $on }}5{{ else }}2.6{{ end }}" class="an-c{{ if $on }} a{{ end }}"/>{{ end }}{{ end }}</g></svg>
+        <p>층마다 작은 신경망(expert)이 256개 있습니다. Token마다 알맞은 8개를 골라 쓰고, 늘 일하는 1개를 더합니다. <a href="{{ "foundations/moe/" | relURL }}">MoE</a></p></li>
+      <li id="an-7" data-p="7"><h3>다음 단어 고르기</h3>
+        <svg viewBox="0 0 300 104" aria-hidden="true"><g class="bars">{{ range $i, $v := slice (slice "찌개" 62) (slice "전" 17) (slice "볶음밥" 12) }}{{ $y := add 8 (mul $i 32) }}<text x="4" y="{{ add $y 17 }}">{{ index $v 0 }}</text><rect x="60" y="{{ add $y 4 }}" width="{{ mul (index $v 1) 3 }}" height="17" rx="3" class="{{ if eq $i 0 }}on{{ end }}"/><text class="sub" x="{{ add 68 (mul (index $v 1) 3) }}" y="{{ add $y 17 }}">{{ index $v 1 }}%</text>{{ end }}</g></svg>
+        <p>후보마다 확률을 매기고 하나를 고릅니다. 고른 단어를 입력 끝에 붙이고 다음 단어를 또 고릅니다. <a href="{{ "foundations/decoding-sampling/" | relURL }}">Decoding</a></p></li>
+      <li id="an-8" data-p="8"><h3>덕분에 메모리는 4분의 1</h3>
+        <svg viewBox="0 0 300 104" aria-hidden="true"><g class="bars"><text class="sub" x="4" y="17">40층 모두 일반 attention이라면</text><rect x="4" y="25" width="224" height="17" rx="3"/><text x="236" y="39">85.9GB</text><text class="sub" x="4" y="70">이 모델</text><rect class="on" x="4" y="78" width="56" height="17" rx="3"/><text x="68" y="92">21.5GB</text></g></svg>
+        <p>100만 token을 읽을 때 쌓이는 KV cache를 계산했습니다. 단어를 하나하나 쌓아 두는 층이 40개 중 10개뿐입니다. <a href="{{ "foundations/kv-cache/" | relURL }}">KV cache</a></p></li>
+    </ol>
+  </div>
+  <p class="an-src">Qwen4-35B-A3B의 <a href="https://huggingface.co/Qwen/Qwen4-35B-A3B">model card</a>와 공개 코드를 보고 직접 그렸습니다. 예문과 단어 확률은 설명하려고 만든 값입니다.</p>
+  <script src="{{ "js/anatomy.js" | relURL }}" defer></script>
+</section>

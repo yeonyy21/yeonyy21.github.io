@@ -1,0 +1,81 @@
+/* 대문 단면도 (layouts/_partials/home-anatomy.html) */
+.anatomy { --k: var(--secondary); }
+.an-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; margin-bottom: 12px; }
+.an-head .btn { flex: none; min-width: 148px; justify-content: center; }
+.an-grid { display: grid; grid-template-columns: minmax(0, 456px) minmax(0, 1fr); gap: 0 40px; align-items: start; }
+.an-tower { margin: 0; }
+.anatomy svg { display: block; width: 100%; height: auto; font-family: var(--font-sans); }
+.anatomy .k-lin { --k: var(--c-hw); } .anatomy .k-sp { --k: var(--c-paper); } .anatomy .k-moe { --k: var(--c-defense); }
+.anatomy .k-in { --k: var(--c-mem); } .anatomy .k-ng { --k: var(--c-sys); }
+
+.an-t { fill: color-mix(in srgb, var(--k) 13%, var(--theme)); stroke: var(--k); stroke-width: .8; }
+.an-l { fill: color-mix(in srgb, var(--k) 88%, #000); }
+.an-r { fill: color-mix(in srgb, var(--k) 72%, var(--theme)); }
+/* <use>로 복제한 그림 안에서는 바깥 조상으로 고를 수 없어 class 하나로만 적는다 */
+.an-c { fill: color-mix(in srgb, var(--k) 24%, var(--theme)); }
+.an-c.b { fill: color-mix(in srgb, var(--k) 55%, var(--theme)); }
+.an-c.a { fill: var(--k); }
+
+.anatomy .lanes path { fill: none; stroke: color-mix(in srgb, var(--primary) 55%, var(--theme)); stroke-width: 2; }
+.anatomy .lanes .join { stroke-width: 1.6; }
+.anatomy .run { fill: var(--c-attack); animation: an-rise 9.2s linear infinite; }
+@keyframes an-rise { from { transform: translateY(1030px); } to { transform: translateY(92px); } }
+.anatomy .tap path { fill: none; stroke: var(--secondary); stroke-width: 1.5; }
+.anatomy .tap circle { fill: var(--theme); stroke: var(--primary); stroke-width: 1.8; }
+.anatomy .wire { fill: none; stroke: var(--secondary); stroke-width: 1.6; }
+.anatomy .wire.k-ng { stroke: var(--k); }
+.anatomy .head, .anatomy .lanes .head { fill: none; stroke: var(--primary); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.anatomy .loop path { fill: none; stroke: var(--secondary); stroke-width: 1.5; }
+.anatomy .loop path:first-child { stroke-dasharray: 4 5; }
+.anatomy .brk path { fill: none; stroke: var(--secondary); stroke-width: 1.2; }
+.anatomy .read path { stroke: var(--secondary); stroke-width: 9; stroke-dasharray: 5 3; }
+
+.anatomy text { fill: var(--primary); font-size: 14.5px; }
+.anatomy .lab { font-size: 15px; font-weight: 650; }
+.anatomy .lab2 { font-size: 15px; font-weight: 650; }
+.anatomy .sub { fill: var(--secondary); font-size: 13px; }
+.anatomy .chips rect { fill: var(--surface); stroke: var(--tertiary); }
+.anatomy .chips text, .anatomy .out text, .anatomy .num text, .anatomy .bx text { text-anchor: middle; }
+.anatomy .bx rect { fill: color-mix(in srgb, var(--k) 14%, var(--theme)); stroke: var(--k); stroke-width: 1.4; }
+.anatomy .photo rect { fill: color-mix(in srgb, var(--c-mem) 16%, var(--theme)); stroke: var(--c-mem); }
+.anatomy .photo path { fill: none; stroke: var(--theme); stroke-width: 2; }
+.anatomy .photo .hill { fill: var(--c-mem); stroke: none; }
+.anatomy .photo circle { fill: var(--c-sys); }
+.anatomy .out rect { fill: var(--primary); }
+.anatomy .out text { fill: var(--theme); font-size: 19px; font-weight: 700; }
+.anatomy .bars rect { fill: var(--tertiary); }
+.anatomy .bars rect.on { fill: var(--c-attn); }
+
+.anatomy .num { cursor: pointer; }
+.anatomy .num circle { fill: var(--primary); stroke: var(--theme); stroke-width: 2; }
+.anatomy .num .hit { fill: transparent; stroke: none; }
+.anatomy .num text { fill: var(--theme); font-size: 12.5px; font-weight: 700; }
+.anatomy .num.on circle:not(.hit), .anatomy .num:hover circle:not(.hit) { fill: var(--link); }
+.anatomy .num:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; border-radius: 12px; }
+
+.anatomy [data-k] { transition: opacity .2s; }
+.anatomy.focus [data-k]:not(.on) { opacity: .16; }
+
+.an-parts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0 32px; counter-reset: an; }
+.an-parts li { counter-increment: an; margin: 0; padding: 16px 0 18px; border-top: 1px solid var(--border); scroll-margin: 80px; transition: border-color .2s; }
+.an-parts li:target { outline: 0; }
+.an-parts li.on { border-top-color: var(--link); box-shadow: 0 -1px 0 var(--link); }
+.an-parts h3 { display: flex; gap: 9px; align-items: center; margin: 0 0 12px; font-size: 16px; font-weight: 650; letter-spacing: -.02em; line-height: 1.4; }
+.an-parts h3::before { content: counter(an); flex: none; width: 21px; height: 21px; border-radius: 50%; background: var(--primary); color: var(--theme); font-size: 12.5px; font-weight: 700; display: grid; place-items: center; }
+.an-parts li.on h3::before { background: var(--link); }
+.an-parts p { margin: 12px 0 0; font-size: 15px; line-height: 1.65; color: var(--content); }
+.an-parts p a, .an-src a { color: var(--link); }
+.an-parts p a:hover, .an-src a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.an-src { margin: 14px 0 0; font-size: 13.5px; color: var(--secondary); }
+
+@media (max-width: 1000px) {
+  .an-grid { grid-template-columns: 1fr; gap: 24px; }
+  .an-head .btn { display: none; } /* 그림과 설명이 한 화면에 들어오지 않는다 */
+  .an-tower { max-width: 480px; margin-inline: auto; width: 100%; }
+}
+@media (max-width: 620px) {
+  .an-head { flex-direction: column; gap: 0; }
+  .an-parts { grid-template-columns: 1fr; }
+  .an-tower .sub { font-size: 16px; } .an-tower .lab, .an-tower .lab2, .an-tower .chips text { font-size: 17.5px; }
+}
+@media (prefers-reduced-motion: reduce) { .anatomy .run { display: none; } .anatomy [data-k] { transition: none; } }
